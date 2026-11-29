@@ -1,22 +1,22 @@
 [submodule "point_matchers/ASpanFormer"]
 	path = point_matchers/ASpanFormer
-	url = git@github.com:Easonyesheng/ml-aspanformer.git
+	url = https://github.com/Easonyesheng/ml-aspanformer.git
 [submodule "point_matchers/DKM"]
 	path = point_matchers/DKM
-	url = git@github.com:Easonyesheng/DKM.git
+	url = https://github.com/Easonyesheng/DKM.git
 [submodule "point_matchers/LoFTR"]
 	path = point_matchers/LoFTR
-	url = git@github.com:Easonyesheng/LoFTR.git
+	url = https://github.com/Easonyesheng/LoFTR.git
 [submodule "point_matchers/SuperGluePretrainedNetwork"]
 	path = point_matchers/SuperGluePretrainedNetwork
-	url = git@github.com:Easonyesheng/SuperGluePretrainedNetwork.git
+	url = https://github.com/Easonyesheng/SuperGluePretrainedNetwork.git
 [submodule "reconer/mast3r"]
 	path = reconer/mast3r
-	url = git@github.com:Easonyesheng/mast3r.git
+	url = https://github.com/Easonyesheng/mast3r.git
 [submodule "point_matchers/EfficientLoFTR"]
 	path = point_matchers/EfficientLoFTR
-	url = git@github.com:Easonyesheng/EfficientLoFTR.git
+	url = https://github.com/Easonyesheng/EfficientLoFTR.git
 
 [submodule "SAM"]
 	path = SAM
-	url = git@github.com:Easonyesheng/segment-anything.git
+	url = https://github.com/Easonyesheng/segment-anything.git

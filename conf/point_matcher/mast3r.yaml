@@ -1,3 +1,5 @@
 _target_: point_matchers.mast3r.Mast3rMatcher
-weight_path: "/opt/data/private/3DGS/checkpoints/MASt3R_ViTLarge_BaseDecoder_512_catmlpdpt_metric.pth"
+# Either a Hugging Face model id (downloaded automatically on first use) or a local checkpoint path,
+# e.g. /path/to/MASt3R_ViTLarge_BaseDecoder_512_catmlpdpt_metric.pth
+weight_path: "naver/MASt3R_ViTLarge_BaseDecoder_512_catmlpdpt_metric"
 device: 'cuda'

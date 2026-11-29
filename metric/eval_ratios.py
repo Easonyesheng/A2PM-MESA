@@ -9,41 +9,32 @@ Description: scripts for evaluation of ratios
 Copyright (c) 2024 by EasonZhang, All Rights Reserved. 
 '''
 
-import sys
-sys.path.append('..')
-
 import os
+import sys
+import argparse
+
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+sys.path.append(REPO_ROOT)
+
 import numpy as np
 from loguru import logger
 
 from metric.Evaluation import AMEval, PoseAUCEval, TimeEval, MMAEval
 
-root_path = '/opt/data/private/A2PM-git/A2PM-MESA/res'
+parser = argparse.ArgumentParser(description='Aggregate A2PM benchmark results.')
+parser.add_argument('--root_path', default=os.path.join(REPO_ROOT, 'res'),
+                    help='folder containing the result folders, i.e. ${exp_root_path}/res in scripts/*.sh '
+                         '(default: <repo>/res)')
+parser.add_argument('--root_folder', required=True,
+                    help='result folder name, i.e. ${project_name}-res in scripts/*.sh, '
+                         'e.g. dmesa-dkm-md-eval-res, mesa-f-mast3r-sn-eval-res, dmesa-eloftr-sn-eval-res')
+args = parser.parse_args()
 
-# specific
-root_folder = 'dmesa-dkm-md-eval-res'
-root_folder = 'dmesa-dkm-scannet-res'
-root_folder = 'mesa-f-dkm-md-eval-res'
-# root_folder = 'mesa-f-dkm-sn-eval-res'
+root_path = args.root_path
+root_folder = args.root_folder
 
-# mast3r
-root_folder = "mesa-f-mast3r-md-eval-res"
-root_folder = "mesa-f-mast3r-sn-eval-res"
-root_folder = "dmesa-mast3r-sn-eval-res"
-root_folder = "dmesa-mast3r-md-eval-res"
-
-# dust3r
-root_folder = "dmesa-dust3r-sn-eval-res"
-root_folder = "mesa-f-dust3r-sn-eval-res"
-root_folder = "dmesa-dust3r-md-eval-res"
-# root_folder = "mesa-f-dust3r-md-eval-res"
-
-# ELoFTR
-root_folder = "dmesa-eloftr-sn-eval-res"
-root_folder = "mesa-f-eloftr-sn-eval-res"
-
-
-
+if not os.path.isdir(os.path.join(root_path, root_folder)):
+    sys.exit(f"Result folder not found: {os.path.join(root_path, root_folder)}")
 
 baseline_name = 'pm'
 challenger_name = 'a2pm'

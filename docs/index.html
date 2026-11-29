@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A2PM · Area to Point Matching — SGAM · MESA · DMESA</title>
+<meta name="description" content="Area to Point Matching (A2PM): a training-free, plug-and-play framework that boosts any point matcher by first matching semantic areas. Official code of SGAM (PR'26), MESA (CVPR'24) and DMESA (TPAMI'26).">
+<meta property="og:title" content="A2PM · Area to Point Matching">
+<meta property="og:description" content="Match areas first, then points. Official implementation of SGAM (PR'26), MESA (CVPR'24) and DMESA (TPAMI'26).">
+<meta property="og:image" content="https://easonyesheng.github.io/A2PM-MESA/static/images/a2pm.webp">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="static/images/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#ffffff; --bg-soft:#f6f7fb; --bg-card:#ffffff;
+    --ink:#0f172a; --ink-2:#334155; --ink-3:#64748b; --line:#e2e8f0;
+    --accent:#2563eb; --accent-2:#7c3aed; --good:#16a34a; --bad:#dc2626;
+    --sgam:#0ea5e9; --mesa:#7c3aed; --dmesa:#2563eb;
+    --radius:14px; --shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.06);
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;scroll-padding-top:72px}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg);line-height:1.65;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+  img{max-width:100%;height:auto;display:block}
+  code,pre{font-family:var(--mono)}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+  .narrow{max-width:860px}
+
+  /* nav */
+  nav.top{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.82);backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid var(--line)}
+  nav.top .wrap{display:flex;align-items:center;gap:22px;height:60px}
+  nav.top .brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--ink)}
+  nav.top .brand img{height:22px}
+  nav.top .links{display:flex;gap:18px;margin-left:auto;font-size:14px}
+  nav.top .links a{color:var(--ink-2)} nav.top .links a:hover{color:var(--accent);text-decoration:none}
+  @media (max-width:760px){nav.top .links a:not(.gh){display:none}}
+
+  /* hero */
+  header.hero{padding:72px 0 40px;text-align:center;background:
+      radial-gradient(1000px 420px at 15% -10%,rgba(37,99,235,.10),transparent 60%),
+      radial-gradient(900px 420px at 90% 0%,rgba(124,58,237,.10),transparent 60%)}
+  .hero img.logo{height:84px;margin:0 auto 20px}
+  .eyebrow{display:inline-flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:18px}
+  .pill{font-size:12.5px;font-weight:600;padding:4px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink-2)}
+  .pill.sgam{color:#0369a1;border-color:#bae6fd;background:#f0f9ff}
+  .pill.mesa{color:#6d28d9;border-color:#ddd6fe;background:#f5f3ff}
+  .pill.dmesa{color:#1d4ed8;border-color:#bfdbfe;background:#eff6ff}
+  h1{font-size:clamp(32px,5vw,54px);line-height:1.1;letter-spacing:-.025em;margin:0 0 14px;font-weight:800}
+  h1 .grad{background:linear-gradient(90deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tagline{font-size:clamp(17px,2.1vw,21px);color:var(--ink-2);max-width:760px;margin:0 auto 22px}
+  .authors{font-size:17px;margin:6px 0 2px}
+  .authors a{color:var(--ink)} .authors sup{color:var(--ink-3)}
+  .affil{color:var(--ink-3);font-size:14.5px;margin-bottom:28px}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;background:var(--ink);color:#fff;font-weight:600;font-size:14.5px;transition:transform .15s,box-shadow .15s}
+  .btn:hover{text-decoration:none;transform:translateY(-1px);box-shadow:0 6px 18px rgba(15,23,42,.18)}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn svg{width:17px;height:17px}
+  .teaser{margin:44px auto 0;max-width:900px;border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--line);background:#fff}
+  .caption{font-size:14.5px;color:var(--ink-3);text-align:center;margin:12px auto 0;max-width:820px}
+
+  section{padding:72px 0}
+  section.alt{background:var(--bg-soft);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  h2{font-size:clamp(26px,3.2vw,34px);letter-spacing:-.02em;margin:0 0 10px;line-height:1.2}
+  h2 + .sub{color:var(--ink-3);margin:0 0 32px;font-size:16.5px;max-width:760px}
+  h3{font-size:19px;margin:0 0 6px;letter-spacing:-.01em}
+
+  /* tldr */
+  .tldr{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:10px}
+  .tldr .item{background:var(--bg-card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow)}
+  .tldr .num{font-size:30px;font-weight:800;letter-spacing:-.02em;background:linear-gradient(90deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tldr p{margin:4px 0 0;color:var(--ink-2);font-size:15px}
+  @media (max-width:820px){.tldr{grid-template-columns:1fr}}
+
+  /* family */
+  .family{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .card{background:var(--bg-card);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow);display:flex;flex-direction:column;position:relative;overflow:hidden}
+  .card::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--c)}
+  .card .venue{font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--c)}
+  .card h3{margin-top:6px}
+  .card .full{color:var(--ink-3);font-size:14px;font-style:italic;margin-bottom:12px}
+  .card p{color:var(--ink-2);font-size:15px;margin:0 0 16px}
+  .card .meta{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px}
+  .card .meta a{font-size:13px;font-weight:600;padding:5px 11px;border-radius:8px;background:var(--bg-soft);border:1px solid var(--line);color:var(--ink-2)}
+  .card .meta a:hover{text-decoration:none;border-color:var(--c);color:var(--c)}
+  .card code{font-size:12.5px;background:var(--bg-soft);padding:1px 6px;border-radius:5px}
+  @media (max-width:900px){.family{grid-template-columns:1fr}}
+
+  /* figure */
+  figure{margin:0}
+  .fig{border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);background:#fff;box-shadow:var(--shadow)}
+  .fig img{width:100%}
+  .zoomable{cursor:zoom-in}
+  .pipe{display:grid;place-items:center;min-height:240px;padding:16px}
+  .pipe img{max-height:440px;width:auto;max-width:100%;object-fit:contain}
+  .gif{display:grid;place-items:center;background:#fff}
+  .gif video,.gif img{display:block;width:100%;max-width:488px;height:auto}
+
+  /* steps */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:28px;counter-reset:s}
+  .step{padding:20px 22px;border-radius:var(--radius);background:#fff;border:1px solid var(--line)}
+  .step::before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;font-weight:700;font-size:14px;margin-bottom:10px}
+  .step p{margin:4px 0 0;color:var(--ink-2);font-size:15px}
+  @media (max-width:820px){.steps{grid-template-columns:1fr}}
+
+  /* compare */
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  .tab{font:inherit;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink-2);cursor:pointer;transition:all .15s}
+  .tab:hover{border-color:var(--ink-3)}
+  .tab[aria-selected="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .compare-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;align-items:start}
+  @media (max-width:900px){.compare-grid{grid-template-columns:1fr}}
+  .slider{position:relative;border-radius:var(--radius);overflow:hidden;user-select:none;touch-action:pan-y;background:#000;border:1px solid var(--line);box-shadow:var(--shadow);cursor:ew-resize}
+  .slider img{width:100%;height:auto;pointer-events:none}
+  .slider .over{position:absolute;inset:0;clip-path:inset(0 0 0 var(--pos,50%))}
+  .slider .over img{width:100%;height:100%;object-fit:cover}
+  .slider .bar{position:absolute;top:0;bottom:0;left:var(--pos,50%);width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+  .slider .knob{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35);display:grid;place-items:center}
+  .slider .knob svg{width:22px;height:22px;color:var(--ink)}
+  .slider{max-height:none}
+  .slider .lab{position:absolute;bottom:12px;font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:6px;background:rgba(15,23,42,.78);color:#fff;pointer-events:none}
+  .slider .lab.l{left:12px} .slider .lab.r{right:12px;background:rgba(37,99,235,.9)}
+  .stages{display:flex;flex-direction:column;gap:14px}
+  .stage{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .stage .hd{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;font-size:13.5px;font-weight:600;color:var(--ink-2);border-bottom:1px solid var(--line)}
+  .stage .hd span:last-child{font-weight:500;color:var(--ink-3)}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;color:var(--ink-3);margin-top:12px}
+  .legend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+  .stat{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .stat div{flex:1;min-width:120px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .stat b{display:block;font-size:18px}
+  .stat small{color:var(--ink-3);font-size:12.5px}
+  .stat .down{color:var(--good)}
+
+  /* results */
+  .controls{display:flex;flex-wrap:wrap;gap:22px;align-items:center;margin-bottom:22px}
+  .seg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:10px;padding:3px}
+  .seg button{font:inherit;font-size:13.5px;font-weight:600;border:0;background:transparent;padding:7px 13px;border-radius:7px;color:var(--ink-3);cursor:pointer}
+  .seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .seg-label{font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3);margin-right:8px}
+  .chart{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:24px 24px 14px;box-shadow:var(--shadow)}
+  .chart .row{display:grid;grid-template-columns:76px 1fr;gap:14px;align-items:center;margin-bottom:18px}
+  .chart .row .k{font-weight:700;font-size:14px;color:var(--ink-2)}
+  .bars{display:flex;flex-direction:column;gap:5px}
+  .bar{display:grid;grid-template-columns:150px 1fr 104px;align-items:center;gap:10px;font-size:13px}
+  .bar .n{color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar .t{display:block;height:16px;background:var(--bg-soft);border-radius:5px;overflow:hidden}
+  .bar .f{display:block;height:100%;border-radius:5px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+  .bar .v{font-variant-numeric:tabular-nums;font-weight:600;text-align:right;white-space:nowrap}
+  .bar .v.best{color:var(--accent)}
+  .bar.base .f{background:#cbd5e1} .bar.mesa .f{background:var(--mesa)} .bar.dmesa .f{background:var(--dmesa)}
+  @media (max-width:640px){.bar{grid-template-columns:110px 1fr 90px}.chart .row{grid-template-columns:1fr}}
+  .note{font-size:13.5px;color:var(--ink-3);margin-top:14px}
+  .gain{display:inline-block;font-size:11.5px;font-weight:700;color:var(--good);margin-left:4px}
+
+  table.rt{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px;font-variant-numeric:tabular-nums}
+  table.rt th,table.rt td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:center}
+  table.rt th:first-child,table.rt td:first-child{text-align:left}
+  table.rt thead th{font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-3)}
+  table.rt td.best{font-weight:700;color:var(--accent)}
+  details.more{margin-top:18px}
+  details.more summary{cursor:pointer;font-weight:600;color:var(--ink-2)}
+
+  /* components */
+  .comp{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .comp .box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px}
+  .comp .box h4{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{font-size:13px;padding:4px 10px;border-radius:7px;background:var(--bg-soft);border:1px solid var(--line);color:var(--ink-2);font-weight:500}
+  .chip.ours{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8}
+  @media (max-width:900px){.comp{grid-template-columns:1fr 1fr}}
+  @media (max-width:560px){.comp{grid-template-columns:1fr}}
+
+  /* code */
+  .code{position:relative;background:#0b1020;color:#e2e8f0;border-radius:12px;padding:44px 20px 18px;font-size:13.5px;line-height:1.7;overflow:auto;margin:0}
+  .code .c{color:#64748b} .code .p{color:#7dd3fc;user-select:none}
+  .copy{position:absolute;top:10px;right:10px;font:600 12px Inter,sans-serif;background:rgba(255,255,255,.08);color:#cbd5e1;border:1px solid rgba(255,255,255,.15);border-radius:7px;padding:5px 10px;cursor:pointer}
+  .copy:hover{background:rgba(255,255,255,.16)}
+  .qs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+  .sub code{word-break:break-all}
+  @media (max-width:900px){.qs{grid-template-columns:minmax(0,1fr)}}
+  .qs h3{font-size:16px}
+  .qs p{color:var(--ink-2);font-size:15px;margin:0 0 12px}
+
+  /* video / gif */
+  .media2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  @media (max-width:900px){.media2{grid-template-columns:1fr}}
+  .video{position:relative;aspect-ratio:16/9;border-radius:var(--radius);overflow:hidden;background:#0b1020;border:1px solid var(--line)}
+  .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .video .poster{position:absolute;inset:0;display:grid;place-items:center;color:#fff;cursor:pointer;background:linear-gradient(135deg,#1e293b,#312e81)}
+  .video .poster div{text-align:center}
+  .video .poster svg{width:64px;height:64px;margin:0 auto 10px;opacity:.95}
+
+  /* news */
+  .news{list-style:none;padding:0;margin:0;border-left:2px solid var(--line)}
+  .news li{position:relative;padding:0 0 18px 22px}
+  .news li::before{content:"";position:absolute;left:-7px;top:7px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--accent)}
+  .news time{font-size:13px;font-weight:700;color:var(--accent);font-family:var(--mono)}
+  .news p{margin:2px 0 0;color:var(--ink-2);font-size:15px}
+
+  /* bibtex */
+  .bib-tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+
+  footer{padding:40px 0 56px;color:var(--ink-3);font-size:14px;text-align:center;border-top:1px solid var(--line)}
+
+  /* lightbox */
+  .lb{position:fixed;inset:0;background:rgba(2,6,23,.88);display:none;place-items:center;z-index:100;padding:24px;cursor:zoom-out}
+  .lb.open{display:grid}
+  .lb img{max-width:96vw;max-height:92vh;border-radius:8px;background:#fff}
+
+  .reveal{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}
+  .reveal.in{opacity:1;transform:none}
+  @media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<nav class="top" aria-label="Primary">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="static/images/logo.png" alt="">A2PM</a>
+    <div class="links">
+      <a href="#method">Method</a>
+      <a href="#results">Results</a>
+      <a href="#framework">Framework</a>
+      <a href="#quickstart">Quick Start</a>
+      <a href="#citation">Citation</a>
+      <a class="gh" href="https://github.com/Easonyesheng/A2PM-MESA">GitHub ↗</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <img class="logo" src="static/images/logo.png" alt="MESA logo">
+    <div class="eyebrow">
+      <span class="pill mesa">CVPR 2024</span>
+      <span class="pill dmesa">TPAMI 2026</span>
+      <span class="pill sgam">Pattern Recognition 2026</span>
+    </div>
+    <h1>Area to Point Matching<br><span class="grad">Match areas first, then points.</span></h1>
+    <p class="tagline">A <b>training-free, plug-and-play</b> framework that makes any point matcher more accurate on
+      high-resolution images and large viewpoint changes — by first finding matched semantic areas, then matching points inside them.</p>
+    <div class="authors">
+      <a href="https://github.com/Easonyesheng">Yesheng Zhang</a><sup>1</sup>,&nbsp;
+      Shuhan Shen<sup>2</sup>,&nbsp;
+      Xu Zhao<sup>1</sup>
+    </div>
+    <div class="affil"><sup>1</sup>Shanghai Jiao Tong University &nbsp;·&nbsp; <sup>2</sup>Institute of Automation, Chinese Academy of Sciences</div>
+    <div class="btns">
+      <a class="btn" href="https://github.com/Easonyesheng/A2PM-MESA"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Code</a>
+      <a class="btn ghost" href="https://ieeexplore.ieee.org/document/11300989/">📄 DMESA (TPAMI)</a>
+      <a class="btn ghost" href="https://openaccess.thecvf.com/content/CVPR2024/html/Zhang_MESA_Matching_Everything_by_Segmenting_Anything_CVPR_2024_paper.html">📄 MESA (CVPR)</a>
+      <a class="btn ghost" href="https://doi.org/10.1016/j.patcog.2026.113920">📄 SGAM (PR)</a>
+      <a class="btn ghost" href="#video">▶ Video</a>
+    </div>
+
+    <figure class="teaser fig">
+      <img class="zoomable" src="static/images/a2pm.webp" alt="A2PM overview: resizing the whole image loses detail, while area matching crops matched regions so the point matcher sees less distortion and more detail." width="1604" height="1118">
+    </figure>
+    <p class="caption"><b>Why A2PM?</b> Feeding a resized full image to a point matcher (top) causes aspect-ratio distortion and loses local detail.
+      A2PM first establishes <b>area matches</b> (bottom), runs the point matcher on each cropped pair, and fuses the results — fewer outliers, more precise matches.</p>
+  </div>
+</header>
+
+<section id="tldr">
+  <div class="wrap">
+    <h2>TL;DR</h2>
+    <p class="sub">One repository, a family of three methods, and a Hydra-configurable pipeline that wraps the matcher you already use.</p>
+    <div class="tldr">
+      <div class="item reveal"><div class="num">+11.2</div><p>Pose AUC@5 gained on MegaDepth-1500 when DMESA is wrapped around MASt3R (46.34 → 57.58), with no retraining.</p></div>
+      <div class="item reveal"><div class="num">7 matchers</div><p>SP+SG, LoFTR, ASpanFormer, ELoFTR, DKM, DUSt3R and MASt3R, covering sparse, semi-dense and dense matching, all supported out of the box.</p></div>
+      <div class="item reveal"><div class="num">≈5× faster</div><p>DMESA replaces MESA’s graph-cut area matching with dense distributions (GMM + EM), running nearly 5× faster with competitive accuracy.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="family">
+  <div class="wrap">
+    <h2>The A2PM family</h2>
+    <p class="sub">All three methods share the same idea: <em>reduce matching redundancy by searching from area to point</em>. They differ in how areas are matched.</p>
+    <div class="family">
+      <article class="card reveal" style="--c:var(--sgam)">
+        <span class="venue">Pattern Recognition 2026</span>
+        <h3>SGAM</h3>
+        <div class="full">Semantic &amp; Geometry Area Matching</div>
+        <p>Introduces the A2PM framework. Matches semantic areas using a semantic prior, then enforces geometric consistency (GAM) to filter and fuse inside-area point matches.</p>
+        <div class="meta">
+          <a href="https://doi.org/10.1016/j.patcog.2026.113920">Paper</a>
+          <a href="https://arxiv.org/abs/2305.00194">arXiv</a>
+          <a href="https://github.com/Easonyesheng/SGAM">Early code</a>
+        </div>
+      </article>
+      <article class="card reveal" style="--c:var(--mesa)">
+        <span class="venue">CVPR 2024</span>
+        <h3>MESA</h3>
+        <div class="full">Matching Everything by Segmenting Anything</div>
+        <p>Uses SAM to build a multi-relational <b>Area Graph</b> and formulates area matching as graph energy minimization solved by graph cut. This repo ships a <b>training-free</b> variant, <code>MESA-free</code>.</p>
+        <div class="meta">
+          <a href="https://openaccess.thecvf.com/content/CVPR2024/html/Zhang_MESA_Matching_Everything_by_Segmenting_Anything_CVPR_2024_paper.html">Paper</a>
+          <a href="https://cvl.sjtu.edu.cn/getpaper/1103">Project page</a>
+        </div>
+      </article>
+      <article class="card reveal" style="--c:var(--dmesa)">
+        <span class="venue">TPAMI 2026</span>
+        <h3>DMESA</h3>
+        <div class="full">Dense MESA</div>
+        <p>The dense counterpart of MESA. Generates dense area-matching distributions from off-the-shelf patch matching, modeled with a GMM and refined by EM. It is about 5× faster and more flexible.</p>
+        <div class="meta">
+          <a href="https://ieeexplore.ieee.org/document/11300989/">Paper</a>
+          <a href="https://arxiv.org/abs/2408.00279">arXiv</a>
+          <a href="https://cvl.sjtu.edu.cn/getpaper/1107">Project page</a>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="method">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="sub">Each method finds area matches in its own way, then hands every matched pair to a point matcher. Switch between the pipelines below.</p>
+    <div class="tabs" role="tablist" id="pipeTabs"></div>
+    <figure class="fig pipe reveal"><img class="zoomable" id="pipeImg" alt=""></figure>
+    <p class="caption" id="pipeCap"></p>
+    <div class="steps">
+      <div class="step reveal"><h3>Segment</h3><p>SAM (or SAM2) proposes candidate areas, which are organized into an <b>Area Graph</b> that records inclusion and adjacency relations.</p></div>
+      <div class="step reveal"><h3>Match areas</h3><p>SGAM uses a semantic prior. MESA uses graph energy minimization and graph cut. DMESA uses dense distributions with GMM + EM.</p></div>
+      <div class="step reveal"><h3>Match points &amp; fuse</h3><p>Any point matcher runs on each area pair at full detail. <b>GAM / EGAM</b> then fuses the results with geometric consistency.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="qualitative">
+  <div class="wrap">
+    <h2>See the difference</h2>
+    <p class="sub">Drag the slider to compare the DKM baseline with DKM inside our framework. <span style="color:var(--good);font-weight:600">Green</span> = correct, <span style="color:var(--bad);font-weight:600">red</span> = wrong matches.</p>
+    <div class="tabs" role="tablist" id="sceneTabs"></div>
+    <div class="compare-grid">
+      <div>
+        <div class="slider" id="slider" role="slider" aria-label="Compare baseline and ours" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0">
+          <img id="imgBase" alt="Baseline matches" width="306" height="462">
+          <div class="over"><img id="imgOurs" alt="Our matches"></div>
+          <div class="bar"><div class="knob"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></div></div>
+          <span class="lab l" id="labBase">DKM</span>
+          <span class="lab r" id="labOurs">MESA+DKM</span>
+        </div>
+        <div class="stat" id="stat"></div>
+      </div>
+      <div class="stages">
+        <div class="stage"><div class="hd"><span>① SAM segmentation</span><span id="sceneName"></span></div><img id="imgSeg" alt="SAM segmentation of both images"></div>
+        <div class="stage"><div class="hd"><span>② Area matching</span><span id="sceneMethod"></span></div><img id="imgAm" alt="Matched areas between both images"></div>
+        <p class="note" style="margin:0">ΔR / Δt are rotation and translation errors of the relative pose estimated from the matches (lower is better).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="results">
+  <div class="wrap">
+    <h2>Consistent gains on every matcher</h2>
+    <p class="sub">Relative pose estimation AUC (%) produced by the scripts in this repo. Pick a point matcher and a dataset.</p>
+    <div class="controls">
+      <div><span class="seg-label">Matcher</span><div class="seg" id="pmSeg"></div></div>
+      <div><span class="seg-label">Dataset</span><div class="seg" id="dsSeg"></div></div>
+    </div>
+    <div class="chart" id="chart" aria-live="polite"></div>
+    <p class="note">Results come from the provided scripts with a fixed random seed and default parameters, so they can differ slightly from the paper. MESA-free is the training-free variant of MESA. SN1500 = ScanNet-1500, MD1500 = MegaDepth-1500.</p>
+    <details class="more">
+      <summary>Show all numbers as a table</summary>
+      <div style="overflow:auto"><table class="rt" id="fullTable"></table></div>
+    </details>
+  </div>
+</section>
+
+<section class="alt" id="framework">
+  <div class="wrap">
+    <h2>A modular framework</h2>
+    <p class="sub">Every component is a Python class paired with a YAML config via <a href="https://hydra.cc/">Hydra</a>. Mix and match with one line: <code>+experiment=a2pm_dmesa_egam_dkm_megadepth</code>.</p>
+    <div class="comp">
+      <div class="box reveal"><h4>Area matcher</h4><div class="chips"><span class="chip ours">SGAM</span><span class="chip ours">MESA-free</span><span class="chip ours">DMESA</span></div></div>
+      <div class="box reveal"><h4>Point matcher</h4><div class="chips"><span class="chip">SP+SG</span><span class="chip">LoFTR</span><span class="chip">ASpanFormer</span><span class="chip">ELoFTR</span><span class="chip">DKM</span><span class="chip">DUSt3R</span><span class="chip">MASt3R</span></div></div>
+      <div class="box reveal"><h4>Match fusion</h4><div class="chips"><span class="chip ours">GAM</span><span class="chip ours">EGAM</span></div></div>
+      <div class="box reveal"><h4>Data &amp; eval</h4><div class="chips"><span class="chip">ScanNet-1500</span><span class="chip">MegaDepth-1500</span><span class="chip">Pose AUC</span><span class="chip">MMA</span><span class="chip">Area Acc.</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="quickstart">
+  <div class="wrap">
+    <h2>Quick start</h2>
+    <p class="sub">Run area-to-point matching on the bundled ETH3D pair in a few minutes. See the <a href="https://github.com/Easonyesheng/A2PM-MESA#installation">README</a> for full setup, SAM preprocessing and benchmarks.</p>
+    <div class="qs">
+      <div>
+        <h3>1 · Install</h3>
+        <pre class="code"><button class="copy">Copy</button><code>git clone --recursive https://github.com/Easonyesheng/A2PM-MESA
+cd A2PM-MESA
+conda create -n A2PM python=3.8 -y && conda activate A2PM
+pip install torch==2.0.0+cu118 torchvision==0.15.1+cu118 \
+  --index-url https://download.pytorch.org/whl/cu118
+pip install -r requirements.txt</code></pre>
+      </div>
+      <div>
+        <h3>2 · Run the demo</h3>
+        <pre class="code"><button class="copy">Copy</button><code>cd scripts
+<span class="c"># DMESA + SuperPoint/SuperGlue on the bundled ETH3D pair</span>
+python demo.py +experiment=demo out_path=/tmp/a2pm_demo
+
+<span class="c"># other ready-made pipelines: conf/experiment/demo_*.yaml</span>
+python demo.py +experiment=demo_eloftr
+
+<span class="c"># DMESA with MASt3R (needs the MASt3R env)</span>
+python demo.py +experiment=demo_dmesa_mast3r</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="video">
+  <div class="wrap">
+    <h2>Video &amp; continuous matching</h2>
+    <p class="sub">A talk on MESA (Bilibili, in Chinese), and SGAM running on a continuous sequence.</p>
+    <div class="media2">
+      <div class="video" id="videoBox">
+        <div class="poster" id="videoPoster" role="button" tabindex="0" aria-label="Play video">
+          <div><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><b>Play on this page</b><br><small>Loads the Bilibili player</small></div>
+        </div>
+      </div>
+      <figure>
+        <div class="fig gif"><video autoplay loop muted playsinline preload="metadata" poster="static/images/qr1-poster.jpg" width="488" height="550" aria-label="Continuous matching: SGAM, SGAM+ASpan, ASpan from top to bottom">
+          <source src="static/images/qr1.mp4" type="video/mp4">
+          <img src="static/images/QR1.gif" alt="Continuous matching: SGAM, SGAM+ASpan, ASpan from top to bottom">
+        </video></div>
+        <figcaption class="caption">Top to bottom: SGAM, SGAM + ASpanFormer, ASpanFormer.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="news">
+  <div class="wrap narrow">
+    <h2>News</h2>
+    <p class="sub">&nbsp;</p>
+    <ul class="news">
+      <li><time>2026</time><p>SGAM accepted to <b>Pattern Recognition</b>, and DMESA published in <b>TPAMI</b> (vol. 48, no. 4).</p></li>
+      <li><time>2025-11</time><p>MASt3R can now serve as the coarse matcher for DMESA and MESA-free area matching.</p></li>
+      <li><time>2025-10</time><p>Added support for MASt3R, DUSt3R and ELoFTR, with expected results provided.</p></li>
+      <li><time>2025-01</time><p>Added a <a href="https://github.com/Easonyesheng/A2PM-MESA/blob/main/assets/run_MESA_on_win11.md">Windows 11 manual</a> (Chinese). Thanks <a href="https://github.com/MY-QY">@MY-QY</a>.</p></li>
+      <li><time>2024-11</time><p>Added a single image pair demo wrapper.</p></li>
+      <li><time>2024-09</time><p>Added SAM2 support for segmentation preprocessing.</p></li>
+      <li><time>2024-06</time><p>MESA presented at <b>CVPR 2024</b>.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt" id="citation">
+  <div class="wrap narrow">
+    <h2>Citation</h2>
+    <p class="sub">If you find this work useful, please consider citing:</p>
+    <div class="bib-tabs" id="bibTabs"></div>
+    <pre class="code" id="bib"><button class="copy">Copy</button><code></code></pre>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    Code released under the <a href="https://github.com/Easonyesheng/A2PM-MESA/blob/main/LICENSE">MIT License</a>.
+    Built on <a href="https://github.com/facebookresearch/segment-anything">SAM</a>, <a href="https://github.com/Parskatt/DKM">DKM</a>, <a href="https://github.com/zju3dv/LoFTR">LoFTR</a>, <a href="https://github.com/apple/ml-aspanformer">ASpanFormer</a>, <a href="https://github.com/naver/mast3r">MASt3R</a> and more.
+  </div>
+</footer>
+
+<div class="lb" id="lb" aria-hidden="true"><img alt=""></div>
+
+<script>
+/* ---------- qualitative scenes ---------- */
+const scenes = [
+  {id:'office', name:'Office', ds:'ScanNet', method:'MESA', base:'DKM', ours:'MESA+DKM', b:{n:1000,R:'1.10',t:'11.96'}, o:{n:2000,R:0.52,t:1.95}},
+  {id:'brandenburg', name:'Brandenburg Gate', ds:'MegaDepth', method:'MESA', base:'DKM', ours:'MESA+DKM', b:{n:1000,R:4.41,t:5.29}, o:{n:2000,R:0.99,t:2.04}},
+  {id:'lab', name:'Lab', ds:'ScanNet', method:'DMESA', base:'DKM', ours:'DMESA+DKM', b:{n:1000,R:1.01,t:7.22}, o:{n:1000,R:0.79,t:1.59}},
+  {id:'stpeter', name:"St. Peter's", ds:'MegaDepth', method:'DMESA', base:'DKM', ours:'DMESA+DKM', b:{n:1000,R:0.09,t:0.11}, o:{n:1000,R:0.05,t:0.07}},
+];
+const $ = s => document.querySelector(s);
+const tabs = $('#sceneTabs');
+function showScene(i){
+  const s = scenes[i];
+  [...tabs.children].forEach((t,j)=>t.setAttribute('aria-selected', j===i));
+  $('#imgBase').src = `static/images/cmp_${s.id}_base.webp`;
+  $('#imgOurs').src = `static/images/cmp_${s.id}_ours.webp`;
+  $('#imgSeg').src = `static/images/seg_${s.id}.webp`;
+  $('#imgAm').src = `static/images/am_${s.id}.webp`;
+  $('#labBase').textContent = s.base; $('#labOurs').textContent = s.ours;
+  $('#sceneName').textContent = `${s.name} · ${s.ds}`;
+  $('#sceneMethod').textContent = s.method;
+  const pct = (a,b)=>Math.round((1-b/a)*100);
+  $('#stat').innerHTML = `
+    <div><small>Rotation error ΔR</small><b>${s.b.R}° → <span class="down">${s.o.R}°</span></b><small class="down">−${pct(s.b.R,s.o.R)}%</small></div>
+    <div><small>Translation error Δt</small><b>${s.b.t}° → <span class="down">${s.o.t}°</span></b><small class="down">−${pct(s.b.t,s.o.t)}%</small></div>`;
+}
+scenes.forEach((s,i)=>{
+  const b=document.createElement('button'); b.className='tab'; b.role='tab'; b.textContent=s.name;
+  b.onclick=()=>showScene(i); tabs.appendChild(b);
+});
+showScene(0);
+
+/* slider */
+const slider = $('#slider');
+function setPos(p){ p=Math.max(0,Math.min(100,p)); slider.style.setProperty('--pos', p+'%'); slider.setAttribute('aria-valuenow', Math.round(p)); }
+function fromEvent(e){ const r=slider.getBoundingClientRect(); const x=(e.touches?e.touches[0].clientX:e.clientX)-r.left; setPos(x/r.width*100); }
+let drag=false;
+slider.addEventListener('pointerdown',e=>{drag=true;slider.setPointerCapture(e.pointerId);fromEvent(e)});
+slider.addEventListener('pointermove',e=>{if(drag)fromEvent(e)});
+slider.addEventListener('pointerup',()=>drag=false);
+slider.addEventListener('keydown',e=>{const v=+slider.getAttribute('aria-valuenow'); if(e.key==='ArrowLeft')setPos(v-5); if(e.key==='ArrowRight')setPos(v+5);});
+
+/* ---------- pipelines ---------- */
+const pipes = [
+  {k:'SGAM', src:'static/images/sgam-pipe.webp', w:2108, h:666,
+   cap:'<b>SGAM.</b> Top: the A2PM idea, from image pair to semantic area matches to point matches. Bottom: Semantic Area Matching proposes putative and doubtful areas, then Geometry Area Matching (GP / GR / GMC) verifies them with point matching.',
+   alt:'SGAM pipeline: semantic area matching followed by geometry area matching.'},
+  {k:'MESA', src:'static/images/mesa-main.webp', w:2982, h:936,
+   cap:'<b>MESA.</b> SAM segments become multi-relational Area Graphs, and area matching is cast as energy minimization on an Area MRF / Bayesian network solved by graph cut, followed by global energy minimization.',
+   alt:'MESA pipeline: image segmentation, area graphs, AMRF, graph energy, graph cut, global energy minimization, area to point matching.'},
+  {k:'DMESA', src:'static/images/dmesa-pipe.webp', w:1420, h:666,
+   cap:'<b>DMESA.</b> Off-the-shelf coarse matching produces patch matches that are turned into a GMM matching distribution, refined by cycle-consistent finite-step EM, and thresholded to give the matched area.',
+   alt:'DMESA pipeline: GMM-based matching distribution generation and cycle-consistency based refinement.'},
+];
+const pt=$('#pipeTabs');
+function showPipe(i){
+  const p=pipes[i];[...pt.children].forEach((b,j)=>b.setAttribute('aria-selected',j===i));
+  const img=$('#pipeImg'); img.src=p.src; img.alt=p.alt; img.width=p.w; img.height=p.h;
+  $('#pipeCap').innerHTML=p.cap+' Click to enlarge.';
+}
+pipes.forEach((p,i)=>{const b=document.createElement('button');b.className='tab';b.role='tab';b.textContent=p.k;b.onclick=()=>showPipe(i);pt.appendChild(b)});
+showPipe(0);
+pipes.forEach(p=>{const im=new Image();im.src=p.src});
+
+/* ---------- benchmark ---------- */
+const R = {
+  DKM:    {SN1500:{res:'640×480',v:[[30.26,51.51,69.43],[31.64,52.80,70.08],[30.96,52.41,69.74]]},
+           MD1500:{res:'832×832',v:[[63.61,76.75,85.72],[63.85,77.38,86.47],[65.65,78.46,86.97]]}},
+  MASt3R: {SN1500:{res:'512×512',v:[[28.25,51.01,69.69],[32.79,55.13,72.60],[34.23,56.23,73.42]]},
+           MD1500:{res:'512×512',v:[[46.34,63.02,76.50],[53.98,69.99,81.80],[57.58,72.00,82.86]]}},
+  DUSt3R: {SN1500:{res:'512×512',v:[[15.84,32.69,49.36],[20.72,39.14,56.62],[23.01,42.89,60.86]]},
+           MD1500:{res:'512×512',v:[[15.99,33.69,53.51],[25.94,44.04,61.83],[24.48,42.37,61.04]]}},
+  ELoFTR: {SN1500:{res:'640×480',v:[[22.15,41.08,57.91],[23.62,42.37,58.66],[23.07,41.66,58.27]]}},
+};
+const ths=['AUC@5°','AUC@10°','AUC@20°'];
+let pm='MASt3R', ds='MD1500';
+function seg(el, opts, get, set){
+  el.innerHTML='';
+  opts.forEach(o=>{const b=document.createElement('button');b.textContent=o.label??o;b.setAttribute('aria-pressed',get()===(o.value??o));
+    b.disabled=!!o.disabled; if(o.disabled){b.style.opacity=.35;b.style.cursor='not-allowed';b.title='Not evaluated'}
+    b.onclick=()=>{set(o.value??o);render()};el.appendChild(b)});
+}
+function render(){
+  if(!R[pm][ds]) ds='SN1500';
+  seg($('#pmSeg'), Object.keys(R), ()=>pm, v=>pm=v);
+  seg($('#dsSeg'), ['SN1500','MD1500'].map(d=>({label:d,value:d,disabled:!R[pm][d]})), ()=>ds, v=>ds=v);
+  const d=R[pm][ds], names=[pm,`MESA-free + ${pm}`,`DMESA + ${pm}`], cls=['base','mesa','dmesa'];
+  const max=Math.max(...d.v.flat())*1.05;
+  $('#chart').innerHTML = `<div style="font-size:13px;color:var(--ink-3);margin-bottom:14px">${ds} · input ${d.res}</div>` +
+    ths.map((t,k)=>{
+      const col=d.v.map(r=>r[k]), best=Math.max(...col);
+      return `<div class="row"><div class="k">${t}</div><div class="bars">${
+        col.map((v,i)=>`<div class="bar ${cls[i]}"><span class="n">${names[i]}</span><span class="t"><span class="f" style="width:${v/max*100}%"></span></span><span class="v ${v===best?'best':''}">${v.toFixed(2)}${i&&v>col[0]?`<span class="gain">+${(v-col[0]).toFixed(1)}</span>`:''}</span></div>`).join('')
+      }</div></div>`}).join('');
+}
+render();
+
+// full table
+(function(){
+  let h='<thead><tr><th>Matcher · Dataset</th><th>Method</th>'+ths.map(t=>`<th>${t}</th>`).join('')+'</tr></thead><tbody>';
+  for(const [p,dd] of Object.entries(R)) for(const [k,d] of Object.entries(dd)){
+    const best=ths.map((_,j)=>Math.max(...d.v.map(r=>r[j])));
+    d.v.forEach((r,i)=>{h+=`<tr><td>${i?'':`<b>${p}</b> · ${k} <small style="color:var(--ink-3)">(${d.res})</small>`}</td><td>${['Baseline','MESA-free','DMESA'][i]}</td>${r.map((v,j)=>`<td class="${v===best[j]?'best':''}">${v.toFixed(2)}</td>`).join('')}</tr>`});
+  }
+  $('#fullTable').innerHTML=h+'</tbody>';
+})();
+
+/* ---------- bibtex ---------- */
+const bibs = {
+'DMESA (TPAMI)': `@article{zhang2026dmesa,
+  title   = {MESA: Effective Matching Redundancy Reduction by Semantic Area Segmentation},
+  author  = {Zhang, Yesheng and Shen, Shuhan and Zhao, Xu},
+  journal = {IEEE Transactions on Pattern Analysis and Machine Intelligence},
+  volume  = {48},
+  number  = {4},
+  pages   = {4454--4472},
+  year    = {2026},
+  doi     = {10.1109/TPAMI.2025.3644296}
+}`,
+'MESA (CVPR)': `@inproceedings{zhang2024mesa,
+  title     = {MESA: Matching Everything by Segmenting Anything},
+  author    = {Zhang, Yesheng and Zhao, Xu},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {20217--20226},
+  year      = {2024}
+}`,
+'SGAM (PR)': `@article{zhang2026sgam,
+  title   = {Searching from Area to Point: A Semantic Guided Framework with Geometric Consistency for Accurate Feature Matching},
+  author  = {Zhang, Yesheng and Zhao, Xu},
+  journal = {Pattern Recognition},
+  volume  = {179},
+  pages   = {113920},
+  year    = {2026},
+  doi     = {10.1016/j.patcog.2026.113920}
+}`};
+const bt=$('#bibTabs');
+Object.keys(bibs).forEach((k,i)=>{const b=document.createElement('button');b.className='tab';b.textContent=k;b.onclick=()=>showBib(k);bt.appendChild(b)});
+function showBib(k){[...bt.children].forEach(b=>b.setAttribute('aria-selected',b.textContent===k));$('#bib code').textContent=bibs[k]}
+showBib('DMESA (TPAMI)');
+
+/* ---------- copy ---------- */
+document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',()=>{
+  const t=b.parentElement.querySelector('code').innerText;
+  navigator.clipboard.writeText(t).then(()=>{b.textContent='Copied ✓';setTimeout(()=>b.textContent='Copy',1400)});
+}));
+
+/* ---------- video (lazy) ---------- */
+function loadVideo(){ $('#videoBox').innerHTML='<iframe src="https://player.bilibili.com/player.html?bvid=BV19BsFe5E6U&autoplay=1&high_quality=1" allowfullscreen allow="autoplay; fullscreen" title="MESA talk"></iframe>'; }
+$('#videoPoster').addEventListener('click',loadVideo);
+$('#videoPoster').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')loadVideo()});
+
+/* ---------- lightbox ---------- */
+const lb=$('#lb');
+document.querySelectorAll('.zoomable').forEach(img=>img.addEventListener('click',()=>{lb.querySelector('img').src=img.src;lb.classList.add('open')}));
+lb.addEventListener('click',()=>lb.classList.remove('open'));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('open')});
+
+/* ---------- reveal ---------- */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+</script>
+</body>
+</html>

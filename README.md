@@ -1,458 +1,326 @@
-<!--
- * @Author: EasonZhang
- * @Date: 2024-07-26 15:03:49
- * @LastEditors: Easonyesheng preacher@sjtu.edu.cn
- * @LastEditTime: 2025-12-11 14:01:42
- * @FilePath: /A2PM-MESA/README.md
- * @Description: Readme
- * 
- * Copyright (c) 2024 by EasonZhang, All Rights Reserved. 
--->
-
-<!-- add a image before title -->
 <div align="center">
-  <img src="assets/mesa-ava.png" style="height:100px"></img>
-  <h1>Area to Point Matching Framework </h1>
-  <div style="display: flex; justify-content: center; gap: 10px;">
-    <a href='https://arxiv.org/abs/2408.00279'><img src='https://img.shields.io/badge/arXiv-2409.02048-b31b1b.svg'></a> 
-    <a href='https://cvl.sjtu.edu.cn/getpaper/1103'><img src='https://img.shields.io/badge/Project-Page-Green'></a>
-    <a href='https://www.bilibili.com/video/BV19BsFe5E6U/?spm_id_from=333.1365.list.card_archive.click&vd_source=a8ebbc42d41f0658cfa31f10414ec697'><img src='https://img.shields.io/badge/Bilibili-Video-ff69b4'></a>
-  </div>
+  <img src="assets/mesa-ava.png" height="90" alt="MESA logo">
+  <h1>A2PM: Area to Point Matching</h1>
+  <p><b>Match areas first, then points.</b><br>
+  A training-free, plug-and-play framework that boosts any point matcher on high-resolution images and large viewpoint or scale changes.</p>
+
+  <p>
+    <a href="https://easonyesheng.github.io/A2PM-MESA/"><img src="https://img.shields.io/badge/Project-Page-2563eb?style=flat-square" alt="Project Page"></a>
+    <a href="https://openaccess.thecvf.com/content/CVPR2024/html/Zhang_MESA_Matching_Everything_by_Segmenting_Anything_CVPR_2024_paper.html"><img src="https://img.shields.io/badge/CVPR'24-MESA-7c3aed?style=flat-square" alt="MESA CVPR 2024"></a>
+    <a href="https://ieeexplore.ieee.org/document/11300989/"><img src="https://img.shields.io/badge/TPAMI'26-DMESA-1d4ed8?style=flat-square" alt="DMESA TPAMI"></a>
+    <a href="https://doi.org/10.1016/j.patcog.2026.113920"><img src="https://img.shields.io/badge/PR'26-SGAM-0ea5e9?style=flat-square" alt="SGAM PR"></a>
+    <a href="https://arxiv.org/abs/2408.00279"><img src="https://img.shields.io/badge/arXiv-2408.00279-b31b1b?style=flat-square" alt="arXiv"></a>
+    <a href="https://www.bilibili.com/video/BV19BsFe5E6U/"><img src="https://img.shields.io/badge/Bilibili-Video-ff69b4?style=flat-square" alt="Video"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="License"></a>
+  </p>
 </div>
-
----
-
-> The family of Area to Point Matching, which is good at handling matching challenges like **large/various resolution images**, **large scale/viewpoint changes** and etc.
 
 ![A2PM](assets/A2PM.png)
 
-This is a user-friendly implementation of **Area to Point Matching** (A2PM) framework, powered by [hydra](https://github.com/facebookresearch/hydra).
+<p align="center"><i>Resizing the whole image (top) distorts it and loses local detail. A2PM (bottom) first matches <b>areas</b>, runs the point matcher (PM) on each cropped pair, and fuses the results.</i></p>
 
-It contains the implementation of [SGAM](https://doi.org/10.1016/j.patcog.2026.113920) (PR'26, [early-version-code](https://github.com/Easonyesheng/SGAM)), a training-free version of [MESA](https://openaccess.thecvf.com/content/CVPR2024/html/Zhang_MESA_Matching_Everything_by_Segmenting_Anything_CVPR_2024_paper.html) (CVPR'24, [project page](https://cvl.sjtu.edu.cn/getpaper/1103)) and [DMESA](https://doi.org/10.1109/TPAMI.2025.3644296) (TPAMI'26, [project page](https://cvl.sjtu.edu.cn/getpaper/1107)).
+This repository is the official, [Hydra](https://github.com/facebookresearch/hydra)-based implementation of the **A2PM** family:
 
-*Due to the power of hydra, the implementation is highly configurable and easy to **extend**.*
+| Method | Venue | Area matching | Links |
+|:--|:--|:--|:--|
+| **SGAM** | Pattern Recognition 2026 | Semantic prior + geometric consistency | [paper](https://doi.org/10.1016/j.patcog.2026.113920) · [arXiv](https://arxiv.org/abs/2305.00194) · [early code](https://github.com/Easonyesheng/SGAM) |
+| **MESA** | CVPR 2024 | SAM area graph + graph-cut energy minimization (this repo ships a **training-free** variant, `MESA-free`) | [paper](https://openaccess.thecvf.com/content/CVPR2024/html/Zhang_MESA_Matching_Everything_by_Segmenting_Anything_CVPR_2024_paper.html) · [project](https://cvl.sjtu.edu.cn/getpaper/1103) |
+| **DMESA** | TPAMI 2026 | Dense area-matching distributions (GMM + EM), ~5× faster than MESA | [paper](https://ieeexplore.ieee.org/document/11300989/) · [arXiv](https://arxiv.org/abs/2408.00279) · [project](https://cvl.sjtu.edu.cn/getpaper/1107) |
 
-*It supports the implementation of feature matching approaches adopting the A2PM framework, and also enables the combination of new point matching and area matching methods.*
-
-
----
-# Table of Contents
-- [Table of Contents](#table-of-contents)
-- [News](#news)
-- [Qualitative Results of MESA and DMESA](#qualitative-results-of-mesa-and-dmesa)
-  - [Continuous Matching of SGAM](#continuous-matching-of-sgam)
-- [Installation](#installation)
-  - [Clone the Repository](#clone-the-repository)
-  - [Environment Creation](#environment-creation)
-  - [Basic Dependencies](#basic-dependencies)
-- [Usage](#usage)
-- [Segmentation Preprocessing](#segmentation-preprocessing)
-    - [Usage](#usage-1)
-    - [SAM2](#sam2)
-- [DEMO](#demo)
-- [hydra-based Configuration](#hydra-based-configuration)
-  - [Dataset](#dataset)
-  - [Area Matching](#area-matching)
-  - [Point Matching](#point-matching)
-    - [MASt3R \& DUSt3R Configuration Notes](#mast3r--dust3r-configuration-notes)
-  - [Match Fusion (Geometry Area Matching)](#match-fusion-geometry-area-matching)
-  - [A2PM](#a2pm)
-  - [Evaluation](#evaluation)
-- [Benchmark Test](#benchmark-test)
-  - [Expected Results of provided scripts](#expected-results-of-provided-scripts)
-    - [Expected Results of DKM](#expected-results-of-dkm)
-    - [Expected Results of MASt3R](#expected-results-of-mast3r)
-    - [Expected Results of DUSt3R](#expected-results-of-dust3r)
-    - [Expected Results of ELoFTR](#expected-results-of-eloftr)
-    - [Results Notes](#results-notes)
-- [Citation](#citation)
-- [Acknowledgement](#acknowledgement)
+**Highlights**
+- 🔌 **Plug-and-play**: wraps **7 point matchers** (SP+SG, LoFTR, ASpanFormer, ELoFTR, DKM, DUSt3R, MASt3R) without retraining.
+- 📈 **Consistent gains**: e.g. **+11.2 Pose AUC@5** on MegaDepth-1500 for MASt3R (46.34 → 57.58) with DMESA. See [Results](#results).
+- 🧩 **Modular**: every component is a `class` + `yaml` pair, so you can combine area matchers, point matchers and fusion modules with one line of config.
 
 ---
-# News
-- 🎇 **2025-11-07**: Add the [MASt3R](https://github.com/naver/mast3r) mode for the area matching of DMESA and MESA-F, please refer to the [mast3r-dmesa-configs](https://github.com/Easonyesheng/A2PM-MESA/blob/main/conf/experiment/demo_dmesa_mast3r.yaml) and [mast3r-mesa-f-configs](https://github.com/Easonyesheng/A2PM-MESA/blob/main/conf/experiment/demo_mesaf_mast3r.yaml) to use. 
-  - NOTE the MESA-f is relatively slow with MASt3R.
-  - Use them in [this environment](#mast3r--dust3r-configuration-notes).
-  - Overall, the generalization ability of MESA&DMESA has been significantly improved by the foundation model MASt3R.
-- 🖖 **2025-09&10**: [MASt3R](https://github.com/naver/mast3r), [DUSt3R](https://github.com/naver/dust3r) and [ELoFTR](https://zju3dv.github.io/efficientloftr/) are supported. 
-  - The expected results are provided in:
-    - [Expected Results of MASt3R](#expected-results-of-mast3r)
-    - [Expected Results of DUSt3R](#expected-results-of-dust3r) 
-    - [Expected Results of ELoFTR](#expected-results-of-eloftr). 
-  - The configuration notes are provided in [MASt3R \& DUSt3R Configuration Notes](#mast3r--dust3r-configuration-notes).
-- 🎁 **2025-01-02**: An operation manual about running MESA on **Win11** has been added [here](https://github.com/Easonyesheng/A2PM-MESA/blob/main/assets/run_MESA_on_win11.md).
-  - Thanks @[MY-QY](https://github.com/MY-QY)!
 
-- 🕶️ **2024-11-03**: Add the wrapper for single image pair matching. See [here](#demo)
+## 📰 News
+- **2025-11**: [MASt3R](https://github.com/naver/mast3r) can now serve as the coarse matcher for DMESA and MESA-free area matching: [`demo_dmesa_mast3r.yaml`](conf/experiment/demo_dmesa_mast3r.yaml), [`demo_mesaf_mast3r.yaml`](conf/experiment/demo_mesaf_mast3r.yaml). It significantly improves generalization. Note that MESA-free is relatively slow with MASt3R.
+- **2025-10**: Added support for [MASt3R](https://github.com/naver/mast3r), [DUSt3R](https://github.com/naver/dust3r) and [ELoFTR](https://zju3dv.github.io/efficientloftr/), with [expected results](#results).
+- **2025-01**: Added a [Windows 11 manual (中文)](assets/run_MESA_on_win11.md). Thanks [@MY-QY](https://github.com/MY-QY)!
+- **2024-11**: Added a single image-pair [demo](#-quick-start).
+- **2024-09**: Added [SAM2](https://github.com/facebookresearch/segment-anything-2) support for [segmentation preprocessing](#segmentation-preprocessing).
 
-- 🪖 **2024-09-11**: [SAM2](https://github.com/facebookresearch/segment-anything-2) is supported in the segmentation preprocessing. See [here](#segmentation-preprocessing).
-
-# Qualitative Results of MESA and DMESA
+## 🖼️ Qualitative Results
 ![Qua](assets/Qua.png)
 
-## Continuous Matching of SGAM
-> from top to bottom: `SGAM`, `SGAM_ASpan`, `ASpan`.
+<details>
+<summary><b>Continuous matching of SGAM</b> (top to bottom: SGAM, SGAM + ASpan, ASpan)</summary>
 
-![gif](https://github.com/Easonyesheng/SGAM/blob/main/assets/QR1.gif)
+![gif](docs/static/images/QR1.gif)
+</details>
 
+## Contents
+- [Installation](#-installation)
+- [Quick Start](#-quick-start)
+- [Segmentation Preprocessing](#segmentation-preprocessing)
+- [Configuration Guide](#-configuration-guide)
+- [Benchmark](#-benchmark)
+- [Results](#results)
+- [Citation](#-citation)
 
 ---
-# Installation
-To begin with, you need to install the dependencies following the instructions below.
 
-Check [this(中文版运行手册 on win11)](https://github.com/Easonyesheng/A2PM-MESA/blob/main/assets/run_MESA_on_win11.md) for running on Win11 also.
+## 🛠 Installation
 
-## Clone the Repository
 ```bash
+# 1. Clone with submodules (point matchers, SAM and MASt3R are git submodules)
 git clone --recursive https://github.com/Easonyesheng/A2PM-MESA
-# or if you have already cloned the repository
-# git submodule update --init --recursive
 cd A2PM-MESA
-```
+# already cloned without --recursive?  ->  git submodule update --init --recursive
 
-## Environment Creation
-- We recommend using `conda` to create a new environment for this project.
-```bash
-conda create -n A2PM python==3.8
+# 2. Create the environment
+conda create -n A2PM python=3.8 -y
 conda activate A2PM
-```
-## Basic Dependencies
 
-- Install torch, torchvision, and torchaudio by running the following command.
-  - Note the requirements of the torch version is soft, and the code is tested on `torch==2.0.0+cu118`.
+# 3. Install PyTorch (tested with 2.0.0 + CUDA 11.8; other versions should also work)
+pip install torch==2.0.0+cu118 torchvision==0.15.1+cu118 torchaudio==2.0.1 \
+    --index-url https://download.pytorch.org/whl/cu118
 
-  ```bash
-  pip install torch==2.0.0+cu118 torchvision==0.15.1+cu118 torchaudio==2.0.1 --index-url https://download.pytorch.org/whl/cu118
-  ```
-
-- Install the basic dependencies by running the following command.
-  ```bash
-  pip install -r requirements.txt
-  ```
-
-
----
-
-# Usage
-This code is based on [hydra](https://hydra.cc/), which is a powerful configuration system for Python applications. The documentation of hydra can be found [here](https://hydra.cc/docs/intro/).
-
-> Please carefully read the following instructions to understand how to use this code with your own needs.
-
-- If you wanna test your environment, you can turn to [DEMO](#demo) for a quick start, where we provide off-the-shelf configurations in `./conf/experiment/demo.yaml` and minimal input files in `./demo/` folder.
-
-  - The code entry point is in `./scripts/demo.py`, where you can run the code with its configuration in `./conf/experiment/demo.yaml`.
-
-- If you want to run the full pipeline, you can turn to [Benchmark Test](#benchmark-test); but you need to prepare SAM results for your datasets following the instructions in [Segmentation Preprocessing](#segmentation-preprocessing).
-
-- If you want to dive into the code and develop your own matching methods based on this framework:
-  - You first need to understand the basic logic of [hydra](https://hydra.cc/) we used: Initialize a python class with its configuration as a `yaml` file. We keep the names of `class-yaml` pairs consistent in the code.
-  - Then, you can follow the instructions in [hydra-based Configuration](#hydra-based-configuration) to understand and configure every component of the A2PM framework.
-  - Afterwards, you can also add new components by adding new classes and configurations in the corresponding folders.
-
-# Segmentation Preprocessing
-> The segmentation results are needed for the area matching methods.
-
-- To use Segment Anything Model (SAM) for segmentation, we provide our inference code in `segmentor/`. To use it, you need to:
-  - we provide a forked version of SAM in `./SAM/`, so do not forget to `git submodule update --init --recursive` to get the submodule. 
-  - install the dependencies of SAM.
-    - `cd segment-anything; pip install -e .`
-    - `pip install opencv-python pycocotools matplotlib onnxruntime onnx`
-  - [download](https://github.com/facebookresearch/segment-anything#model-checkpoints) and set the pre-trained model path in `segmentor/ImgSAMSeg.py#L34`.
-
-
-### Usage
-- See the `segmentor/sam_seg.sh` for image-level SAM segmentation.
-
-### SAM2
-- We also support the [SAM2](https://github.com/facebookresearch/segment-anything-2) model in the segmentation preprocessing. 
-- Note the SAM2 seems to provide less masks than SAM, see the [issue](https://github.com/facebookresearch/segment-anything-2/issues/148), but it is faster anyway.
-- Set `--sam_name SAM2` in `segmentor/sam_seg.sh` and config the model path in `segmentor/ImgSAMSeg.py#L48` to use it.
-- If you encounter the `hydra` initialization error, add the following code in the `SAM2/sam2/__init__.py`:
-    ```python
-    from hydra.core.global_hydra import GlobalHydra
-    GlobalHydra.instance().clear()
-    ```
-  
-
-
-# DEMO
-- We provide a demo script `scripts/demo.py` with corresponding configurations in `conf/experiment/demo.yaml`. You can run the script like:
-  ```shell
-  cd scripts
-  python demo.py +experiment=demo
-  ```
-- We provide a set of demo images in `./demo/`, which are sampled from the ETH3D dataset. 
-  - The SAM results must be provided in `./demo/samres`, if you want to use the SAM-based area matcher.
-  - If no intrinsic camera parameters are provided, you should use `gam` as the `geo_area_matcher`, otherwise, you can use `egam`.
-- Set the `geo_area_matcher: gam` in the `conf/experiment/demo.yaml` to use the original GAM, which can draw the matching results on the images.
-
-- Some other `yaml` files starting with `demo_` in the `conf/experiment/` folder are also provided for you to test different area matchers and point matchers.
----
-
-
-# hydra-based Configuration
-
-In the following, we will introduce each components of this code with corresponding hydra configurations.
-
-## Dataset
->We offer dataloaders for two widely-used datasets, including `ScanNet1500` and `MegaDepth1500`. 
-
-- You can follow the instructions in [LoFTR](https://github.com/zju3dv/LoFTR) to download the datasets and set the paths in the configuration files in `conf/dataset/`.
-
-- As our methods rely on the segmentation results, whose paths are also needed to be set in the configuration files in `conf/dataset/`. For example,
-    - `sem_mode`: the segmentation method used, including `SAM`, `SEEM`, `GT`
-    - `sem_folder`: path to the folder containing the segmentation results
-    - `sem_post`: the file format of the segmentation results (For ScanNet, it is npy if using `SAM`, and png if using `SEEM` or `GT`)
-
-- The segmentation process is discussed in [Segmentation Preprocessing](#segmentation-preprocessing).
-
-- More datasets can be easily added by adding new dataloaders in `dataloader/` and setting the corresponding configurations in `conf/dataset/`.
-
-
-
-## Area Matching
->Area matching is to establish semantic area matches between two images for matching reduandancy reduction, which is the core of the A2PM framework.
-
-- We provide three area matchers, including: 
-  - `Semantic Area Matching`(our method in [SGAM](https://arxiv.org/abs/2305.00194))
-    - The implementation in `area_matchers/sem_am.py`.
-    - The configuration in `conf/area_matcher/sem_area_matcher.yaml`. 
-    - See also the repository [SGAM-code](https://github.com/Easonyesheng/SGAM).
-
-  - `MESA-free`
-    - A *training-free* version of [MESA](https://openaccess.thecvf.com/content/CVPR2024/html/Zhang_MESA_Matching_Everything_by_Segmenting_Anything_CVPR_2024_paper.html).
-    - The implementation in `area_matchers/mesa.py`.
-    - The configuration is in `conf/area_matcher/mesa-f.yaml`. 
-    - The `MESA-free` eliminates the need for training the area similarity calculation module in MESA, and directly uses the off-the-shelf patch matching in ASpanFormer like DMESA.
-    - The `MESA-free` is easier to use, but its performance is slightly lower than the original `MESA`.
-
-  - `DMESA`
-    - A dense counterpart of MESA proposed in [paper](https://arxiv.org/abs/2408.00279), more einfficient and flexible.
-    - The implementation is in `area_matchers/dmesa.py`.
-    - The configuration is in `conf/area_matcher/dmesa.yaml`. 
-
-
-## Point Matching
-> Point matching is to establish point matches between two (area) images.
-
-- Here, we provide some point matchers, including: 
-  - `Sparse`: {[SuperPoint+SuperGlue](https://github.com/magicleap/SuperGluePretrainedNetwork)}
-  - `Semi-Dense`: {[ASpanFormer](https://github.com/apple/ml-aspanformer), [LoFTR](https://github.com/zju3dv/LoFTR), [ELoFTR](https://github.com/zju3dv/efficientloftr)}
-  - `Dense`: {[DKM](https://github.com/Parskatt/DKM), [MASt3R](https://github.com/naver/mast3r), [DUSt3R](https://github.com/naver/dust3r)}
-
-
-- Their configurations are put in `conf/point_matcher/`, with warppers in `point_matchers/`.
-
-- For some of them, the inside paths need to be modified, which has been fixed in the submodules we provided in `point_matchers/`.
-  - Use `​git clone --recursive` when you clone the repo.
-  - Or use `git submodule update --init  --recursive` after direct clone.
-
-- Before running, you need download the pre-trained models and put them in the corresponding paths in the configuration `yaml` files.
-
-- More point matchers can be easily added by adding simialr wrappers.
-
-### MASt3R & DUSt3R Configuration Notes
-  1. DO NOT forget to run `git submodule update --init --recursive` to get the submodules in `reconer/mast3r/`.
-     1. Need `git submodule update --init --recursive`  in the `reconer/mast3r/` folder to get `dust3r` and `dust3r/croco`.
-
-
-  2. Note that the `mast3r` requires specific environment, please refer to its [repo](https://github.com/naver/mast3r) to create a new environment.
-     1. After installation, run `pip install loguru hydra-core seaborn kornia yacs pytorch-lightning PyMaxFlow` in the `mast3r` conda environment. If there are more missing packages, please install them accordingly.
-     2. Download the `MASt3R_ViTLarge_BaseDecoder_512_catmlpdpt_metric.pth` weights from [here](https://github.com/naver/mast3r?tab=readme-ov-file#mast3r-model) and set the path in `conf/point_matcher/mast3r.yaml#L2`, `conf/experiment/demo_dmesa_mast3r.yaml#L70` and `A2PM-MESA/conf/experiment/demo_mesaf_mast3r.yaml#L66`.
-     3. Then, you can perform MESA/DMESA for `mast3r` and `dust3r`, like `cd ./scripts && python demo.py +experiment=demo_dmesa_mast3r`.
-
-  3. For `mast3r`'s **Results**, see [here](#expected-results-of-mast3r); and for `dust3r`'s **Results**, see [here](#expected-results-of-dust3r).
-     1. We use the weights provided in the `mast3r` repo: `MASt3R_ViTLarge_BaseDecoder_512_catmlpdpt_metric.pth` & `DUSt3R_ViTLarge_BaseDecoder_512_dpt.pth`.
-
-## Match Fusion (Geometry Area Matching)
-
->We fuse matches from multiple inside-area point matching by the *geometry area matching* module. 
-
-- The configuration is in `conf/geo_area_matcher/`.
-
-- We provide two fusion methods, including:
-  - original GAM proposed in [SGAM](https://arxiv.org/abs/2305.00194)
-    - code in `geo_area_matcher/gam.py`
-    - configuration in `conf/geo_area_matcher/gam.yaml`
-  - a more effective GAM
-    - code in `geo_area_matcher/egam.py`
-    - configuration in `conf/geo_area_matcher/egam.yaml`
-
-## A2PM
-
->The A2PM framework will combine the above components to form a complete feature matching pipeline.
-
-- The implementation is in `scripts/test_a2pm.py`. You can run the shell script `scripts/test_in_dev.sh` to test the A2PM framework on a pair of images. 
-
-- The pipeline configurations are set in `conf/experiment/*.yaml`. You can choose the one you want to use by setting the `+experiment=xxx.yaml` in the shell script.
-
-
-## Evaluation
-
-- We provide the evaluation code in `metric/`. The evaluation metrics include:
-  - Pose estimation AUC
-  - Mean Matching Accuracy
-  - Area Matching Accuracy
-
-- The `metric/instance_eval.py` is used to evaluate the instance-level matching results. It is used in `test_a2pm.py`.
-
-- The `metric/eval_ratios.py` is used to evaluate the batch-level matching results. Set the paths in the `py` file and run it to get the evaluation results.
-
----
-
-# Benchmark Test
-You can run the benchmark test by running the shell script such as:
-
-> **NOTE**: First, eval_ratios.py#L21~L26 (about the result path) need to be modified accordingly.
-
-```shell
-cd ./scripts
-./dmesa-dkm-md.sh # DMESA+DKM on MegaDepth1500; named as {area-matcher}-{point-matcher}-{dataset}.sh
-
-# check the metric results
-# TODO: Merge into the same script
-cd ../metric
-python eval_ratios.py
-# eval_ratios.py#L21~L26 need to be modified accordingly.
+# 4. Install the remaining dependencies
+pip install -r requirements.txt
 ```
 
-- You can change the configurations in the shell script to test different methods, i.e. `+experiment=xxx`.
-- Also, modify the path in `eval_ratios.py#L21` (`${exp_root_path}/res`, `exp_root_path` in shell scripts) and folder name in `eval_ratios.py#L24` (the folder where results are saved) to get the evaluation results.
+> [!TIP]
+> On Windows 11, see the [step-by-step manual (中文)](assets/run_MESA_on_win11.md).
+>
+> MASt3R and DUSt3R need their own environment. See [MASt3R & DUSt3R notes](#mast3r--dust3r).
 
-## Expected Results of provided scripts
+Pre-trained weights are **not** included. Download the weights for the point matcher you use and set the path in its `conf/point_matcher/*.yaml`.
 
-***NOTE:*** The following expected results are achieved before GAM debug in version 200e33af8192308fff5ee1055280334b7aa3befd, so there may be slight differences if you run the code after this [commit](https://github.com/Easonyesheng/A2PM-MESA/tree/200e33af8192308fff5ee1055280334b7aa3befd), where the `alpha_list` parameters should be modified accordingly.
+## 🚀 Quick Start
 
-### Expected Results of DKM
-- Take DKM as an example, the expected results are as follows:
-- Config. files: 
-  - `conf/experiment/a2pm_dmesa_egam_dkm_megadepth.yaml`
-  - `conf/experiment/a2pm_dmesa_egam_dkm_scannet.yaml`
-  - `conf/experiment/a2pm_mesa_egam_dkm_megadepth.yaml`
-  - `conf/experiment/a2pm_mesa_egam_dkm_scannet.yaml`
+A sample pair from ETH3D, with SAM results and intrinsics, is included in [`demo/`](demo/).
 
-|SN1500($640\times480$)|DKM|MESA-free+DKM|DMESA+DKM|
-|:---:|:---:|:---:|:---:|
-|Pose AUC@5 | 30.26 | 31.64 | 30.96 |
-|Pose AUC@10 | 51.51 | 52.80 | 52.41 | 
-|Pose AUC@20 | 69.43 | 70.08 | 69.74 |
+```bash
+cd scripts
+python demo.py +experiment=demo out_path=/path/to/save/results
+```
 
-|MD1500($832\times832$) | DKM | MESA-free+DKM | DMESA+DKM |
-|:---:|:---:|:---:| :---:|
-|Pose AUC@5 | 63.61 | 63.85 | 65.65 |
-|Pose AUC@10 | 76.75 | 77.38 | 78.46 | 
-|Pose AUC@20 | 85.72 | 86.47 | 86.97 |
+- Entry point: [`scripts/demo.py`](scripts/demo.py). Config: [`conf/experiment/demo.yaml`](conf/experiment/demo.yaml) (DMESA + EGAM + SP/SG by default).
+- Other ready-made pipelines: `conf/experiment/demo_*.yaml`, for example `python demo.py +experiment=demo_eloftr`.
+- Use `geo_area_matcher: gam` to **draw** the matching results. `egam` needs camera intrinsics (`demo/intrins/`). Without intrinsics, use `gam`.
+- Your own images need SAM results in `samres/`. See [Segmentation Preprocessing](#segmentation-preprocessing).
 
-### Expected Results of MASt3R
-- We use $512\times512$ images for MASt3R, as it is trained on this resolution.
-- Config. files: 
-  - `conf/experiment/a2pm_dmesa_egam_mast3r_megadepth.yaml`
-  - `conf/experiment/a2pm_dmesa_egam_mast3r_scannet.yaml`
-  - `conf/experiment/a2pm_mesa_egam_mast3r_megadepth.yaml`
-  - `conf/experiment/a2pm_mesa_egam_mast3r_scannet.yaml`
+<details>
+<summary><b>Which part of this README do I need?</b></summary>
 
-|SN1500($512\times512$)|MASt3R|MESA-free+MASt3R|DMESA+MASt3R|
-|:---:|:---:|:---:|:---:|
-|Pose AUC@5 | 28.25 | 32.79 | 34.23 |
-|Pose AUC@10 | 51.01 | 55.13 | 56.23 | 
-|Pose AUC@20 | 69.69 | 72.60 | 73.42 |
+| I want to… | Go to |
+|:--|:--|
+| check that my environment works | [Quick Start](#-quick-start) |
+| reproduce numbers on ScanNet / MegaDepth | [Segmentation Preprocessing](#segmentation-preprocessing) → [Benchmark](#-benchmark) |
+| plug in my own point / area matcher | [Configuration Guide](#-configuration-guide) |
+</details>
 
-|MD1500($512\times 512$) | MASt3R | MESA-free+MASt3R | DMESA+MASt3R |
-|:---:|:---:|:---:| :---:|
-|Pose AUC@5 | 46.34 | 53.98 | 57.58 |
-|Pose AUC@10 | 63.02 | 69.99 | 72.00 | 
-|Pose AUC@20 | 76.50 | 81.80 | 82.86 |
+## Segmentation Preprocessing
 
-### Expected Results of DUSt3R
-- We use $512\times512$ images for DUSt3R, as it is trained on this resolution.
-- Config. files: 
-  - `conf/experiment/a2pm_dmesa_egam_dust3r_megadepth.yaml`
-  - `conf/experiment/a2pm_dmesa_egam_dust3r_scannet.yaml`
-  - `conf/experiment/a2pm_mesa_egam_dust3r_megadepth.yaml`
-  - `conf/experiment/a2pm_mesa_egam_dust3r_scannet.yaml`
+The area matchers rely on SAM masks, so these must be computed first.
 
+1. A forked SAM is provided as a submodule in [`SAM/`](SAM/). Install it:
+   ```bash
+   cd SAM && pip install -e . && cd ..
+   pip install opencv-python pycocotools matplotlib onnxruntime onnx
+   ```
+2. [Download](https://github.com/facebookresearch/segment-anything#model-checkpoints) `sam_vit_h_4b8939.pth` into `SAM/`. Otherwise, edit `sam_model_path` in [`segmentor/ImgSAMSeg.py`](segmentor/ImgSAMSeg.py#L37).
+3. Run segmentation following the examples in [`segmentor/sam_seg.sh`](segmentor/sam_seg.sh).
 
-|SN1500($512\times512$)|DUSt3R|MESA-free+DUSt3R|DMESA+DUSt3R|
-|:---:|:---:|:---:|:---:|
-|Pose AUC@5 | 15.84 | 20.72 | 23.01 |
-|Pose AUC@10 | 32.69 | 39.14 | 42.89 | 
-|Pose AUC@20 | 49.36 | 56.62 | 60.86 |
+<details>
+<summary><b>Using SAM2</b></summary>
 
-|MD1500($512\times 512$) | DUSt3R | MESA-free+DUSt3R | DMESA+DUSt3R |
-|:---:|:---:|:---:| :---:|
-|Pose AUC@5 | 15.99 | 25.94 | 24.48 |
-|Pose AUC@10 | 33.69 | 44.04 | 42.37 | 
-|Pose AUC@20 | 53.51 | 61.83 | 61.04 |
-
-### Expected Results of ELoFTR
-- We use $640\times480$ images for ELoFTR, as it is trained on this resolution.
-- We use the official pre-trained model provided in the [repo](https://github.com/zju3dv/efficientloftr).
-- Only ScanNet1500 is tested here.
-- Config. files: 
-  - `conf/experiment/a2pm_dmesa_egam_eloftr_scannet.yaml`
-  - `conf/experiment/a2pm_mesa_egam_eloftr_scannet.yaml`
-
-|SN1500($640\times480$)|ELoFTR|MESA-free+ELoFTR|DMESA+ELoFTR|
-|:---:|:---:|:---:|:---:|
-|Pose AUC@5 | 22.15 | 23.62 | 23.07 |
-|Pose AUC@10 | 41.08 | 42.37 | 41.66 | 
-|Pose AUC@20 | 57.91 | 58.66 | 58.27 |
-
-
-### Results Notes
-- In this evaluation code, we fix the random seed to '2' (see `scripts/test_a2pm.py`), which is different from the settings in our paper (without fixing the random seed). Thus, the results are slightly different from the results in the paper for DMESA, but the effectiveness of our methods is consistent.
-
-- The training-free version of MESA showcases a slight precision drop comprared with MESA (paper verison), but it still improves the baseline performance.
-
-- Also, the parameters in the configuration files are set to the default values. Due to the complexity of the parameter settings, we have not tuned the parameters for all AM+PM combinations. 
-  - Better results can be achieved by tuning the parameters for specific datasets and tasks. 
-  - However, the default parameters are enough to show the effectiveness of our methods.
+- Set `--sam_name SAM2` in `segmentor/sam_seg.sh` and set the checkpoint path in [`segmentor/ImgSAMSeg.py`](segmentor/ImgSAMSeg.py#L48).
+- SAM2 is faster but tends to produce fewer masks than SAM ([issue](https://github.com/facebookresearch/segment-anything-2/issues/148)).
+- If you hit a Hydra initialization error, add this to `SAM2/sam2/__init__.py`:
+  ```python
+  from hydra.core.global_hydra import GlobalHydra
+  GlobalHydra.instance().clear()
+  ```
+  </details>
 
 ---
 
-# Citation
+## ⚙️ Configuration Guide
+
+The code uses [Hydra](https://hydra.cc/docs/intro/). Each component is a Python class instantiated from a `yaml` file **with the same name**, and an *experiment* file in `conf/experiment/` composes them:
+
+```
+conf/
+├── dataset/           # ScanNet1500, MegaDepth1500, demo pair      →  dataloader/
+├── area_matcher/      # sem_area_matcher (SGAM), mesa-f, dmesa     →  area_matchers/
+├── point_matcher/     # spsg, loftr, aspan, eloftr, dkm, dust3r, mast3r  →  point_matchers/
+├── geo_area_matcher/  # gam, egam                                  →  geo_area_matchers/
+├── evaler/            # instance_eval                              →  metric/
+└── experiment/        # full pipelines: a2pm_{AM}_{GAM}_{PM}_{dataset}.yaml, demo*.yaml
+```
+
+To add a new component, add a class in the code folder and a `yaml` with the same name in the config folder.
+
+<details>
+<summary><b>Dataset</b></summary>
+
+- Dataloaders are provided for **ScanNet1500** and **MegaDepth1500**. Download them following [LoFTR](https://github.com/zju3dv/LoFTR) and set the paths in `conf/dataset/`.
+- Set the segmentation fields as well:
+  - `sem_mode`: `SAM`, `SEEM` or `GT`
+  - `sem_folder`: folder containing the segmentation results
+  - `sem_post`: file extension (ScanNet: `npy` for `SAM`, `png` for `SEEM`/`GT`)
+- Add a new dataset with a loader in `dataloader/` and a config in `conf/dataset/`.
+</details>
+
+<details>
+<summary><b>Area matching</b>: the core of A2PM</summary>
+
+Area matching finds semantic area correspondences, reducing matching redundancy before point matching.
+
+| Area matcher | Code | Config | Notes |
+|:--|:--|:--|:--|
+| SGAM | `area_matchers/sem_am.py` | `conf/area_matcher/sem_area_matcher.yaml` | [paper](https://arxiv.org/abs/2305.00194), [early code](https://github.com/Easonyesheng/SGAM) |
+| MESA-free | `area_matchers/mesa.py` | `conf/area_matcher/mesa-f.yaml` | Training-free MESA. Replaces the learned area similarity with off-the-shelf patch matching (as in DMESA). Easier to use, slightly lower accuracy than the original MESA |
+| DMESA | `area_matchers/dmesa.py` | `conf/area_matcher/dmesa.yaml` | Dense counterpart of MESA, more efficient and flexible |
+</details>
+
+<details>
+<summary><b>Point matching</b></summary>
+
+| Type | Matchers |
+|:--|:--|
+| Sparse | [SuperPoint + SuperGlue](https://github.com/magicleap/SuperGluePretrainedNetwork) |
+| Semi-dense | [ASpanFormer](https://github.com/apple/ml-aspanformer), [LoFTR](https://github.com/zju3dv/LoFTR), [ELoFTR](https://github.com/zju3dv/efficientloftr) |
+| Dense | [DKM](https://github.com/Parskatt/DKM), [MASt3R](https://github.com/naver/mast3r), [DUSt3R](https://github.com/naver/dust3r) |
+
+- Wrappers are in `point_matchers/` and configs are in `conf/point_matcher/`.
+- The submodules are forks with their internal import paths already fixed, so clone with `--recursive`.
+- Download the pre-trained weights and set their paths in the corresponding `yaml`.
+</details>
+
+<details id="mast3r--dust3r">
+<summary><b>MASt3R &amp; DUSt3R notes</b></summary>
+
+1. Fetch the nested submodules: run `git submodule update --init --recursive` inside `reconer/mast3r/` to get `dust3r` and `dust3r/croco`.
+2. Create the environment following the [MASt3R repo](https://github.com/naver/mast3r), then:
+   ```bash
+   pip install loguru hydra-core seaborn kornia yacs pytorch-lightning PyMaxFlow
+   ```
+3. Weights: [`conf/point_matcher/mast3r.yaml`](conf/point_matcher/mast3r.yaml) and [`dust3r.yaml`](conf/point_matcher/dust3r.yaml) use the Hugging Face model ids `naver/MASt3R_ViTLarge_BaseDecoder_512_catmlpdpt_metric` and `naver/DUSt3R_ViTLarge_BaseDecoder_512_dpt` by default. These are downloaded automatically the first time you run them. To use local checkpoints ([download](https://github.com/naver/mast3r?tab=readme-ov-file#mast3r-model)), set `weight_path` to the `.pth` file. For MASt3R as the **area** matcher, also set `mast3r_weight_path` (an HF id or a local path) in:
+   - [`conf/experiment/demo_dmesa_mast3r.yaml`](conf/experiment/demo_dmesa_mast3r.yaml#L75)
+   - [`conf/experiment/demo_mesaf_mast3r.yaml`](conf/experiment/demo_mesaf_mast3r.yaml#L69)
+4. Run: `cd scripts && python demo.py +experiment=demo_dmesa_mast3r`
+</details>
+
+<details>
+<summary><b>Match fusion (Geometry Area Matching)</b></summary>
+
+Matches from all area pairs are fused by geometry area matching:
+
+| Module | Code | Config |
+|:--|:--|:--|
+| GAM (from [SGAM](https://arxiv.org/abs/2305.00194)) | `geo_area_matchers/gam.py` | `conf/geo_area_matcher/gam.yaml` |
+| EGAM (more effective, needs intrinsics) | `geo_area_matchers/egam.py` | `conf/geo_area_matcher/egam.yaml` |
+</details>
+
+<details>
+<summary><b>Evaluation</b></summary>
+
+- Metrics in `metric/`: pose estimation AUC, mean matching accuracy (MMA) and area matching accuracy.
+- `metric/instance_eval.py` evaluates each pair and is called from `scripts/test_a2pm.py`.
+- `metric/eval_ratios.py` aggregates the results of a whole benchmark run.
+</details>
+
+---
+
+## 📊 Benchmark
+
+Scripts follow the naming scheme `scripts/{area-matcher}-{point-matcher}-{dataset}.sh`:
+
+```bash
+cd scripts
+./dmesa-dkm-md.sh            # DMESA + DKM on MegaDepth1500
+
+# aggregate metrics; --root_folder is ${project_name}-res from the shell script
+python ../metric/eval_ratios.py --root_folder dmesa-dkm-md-eval-res
+```
+
+> [!IMPORTANT]
+> Before running a benchmark script, set `exp_root_path` in the `.sh` file to your clone of this repo, and set `out_path` in the corresponding `conf/experiment/*.yaml`.
+> `eval_ratios.py` reads results from `<repo>/res` by default. If your `out_path` points elsewhere, pass `--root_path /your/output/root`.
+
+The full pipeline is [`scripts/test_a2pm.py`](scripts/test_a2pm.py). Switch methods by changing `+experiment=...` in the shell script.
+
+## Results
+
+Relative pose AUC (%) produced by the scripts in this repo. **Bold** marks the best result in each row.
+
+<table>
+<tr><th>Point matcher</th><th>Dataset (input size)</th><th>Metric</th><th>Baseline</th><th>+ MESA-free</th><th>+ DMESA</th></tr>
+<tr><td rowspan="6"><b>DKM</b></td><td rowspan="3">ScanNet1500 (640×480)</td><td>AUC@5</td><td>30.26</td><td><b>31.64</b></td><td>30.96</td></tr>
+<tr><td>AUC@10</td><td>51.51</td><td><b>52.80</b></td><td>52.41</td></tr>
+<tr><td>AUC@20</td><td>69.43</td><td><b>70.08</b></td><td>69.74</td></tr>
+<tr><td rowspan="3">MegaDepth1500 (832×832)</td><td>AUC@5</td><td>63.61</td><td>63.85</td><td><b>65.65</b></td></tr>
+<tr><td>AUC@10</td><td>76.75</td><td>77.38</td><td><b>78.46</b></td></tr>
+<tr><td>AUC@20</td><td>85.72</td><td>86.47</td><td><b>86.97</b></td></tr>
+<tr><td rowspan="6"><b>MASt3R</b></td><td rowspan="3">ScanNet1500 (512×512)</td><td>AUC@5</td><td>28.25</td><td>32.79</td><td><b>34.23</b></td></tr>
+<tr><td>AUC@10</td><td>51.01</td><td>55.13</td><td><b>56.23</b></td></tr>
+<tr><td>AUC@20</td><td>69.69</td><td>72.60</td><td><b>73.42</b></td></tr>
+<tr><td rowspan="3">MegaDepth1500 (512×512)</td><td>AUC@5</td><td>46.34</td><td>53.98</td><td><b>57.58</b></td></tr>
+<tr><td>AUC@10</td><td>63.02</td><td>69.99</td><td><b>72.00</b></td></tr>
+<tr><td>AUC@20</td><td>76.50</td><td>81.80</td><td><b>82.86</b></td></tr>
+<tr><td rowspan="6"><b>DUSt3R</b></td><td rowspan="3">ScanNet1500 (512×512)</td><td>AUC@5</td><td>15.84</td><td>20.72</td><td><b>23.01</b></td></tr>
+<tr><td>AUC@10</td><td>32.69</td><td>39.14</td><td><b>42.89</b></td></tr>
+<tr><td>AUC@20</td><td>49.36</td><td>56.62</td><td><b>60.86</b></td></tr>
+<tr><td rowspan="3">MegaDepth1500 (512×512)</td><td>AUC@5</td><td>15.99</td><td><b>25.94</b></td><td>24.48</td></tr>
+<tr><td>AUC@10</td><td>33.69</td><td><b>44.04</b></td><td>42.37</td></tr>
+<tr><td>AUC@20</td><td>53.51</td><td><b>61.83</b></td><td>61.04</td></tr>
+<tr><td rowspan="3"><b>ELoFTR</b></td><td rowspan="3">ScanNet1500 (640×480)</td><td>AUC@5</td><td>22.15</td><td><b>23.62</b></td><td>23.07</td></tr>
+<tr><td>AUC@10</td><td>41.08</td><td><b>42.37</b></td><td>41.66</td></tr>
+<tr><td>AUC@20</td><td>57.91</td><td><b>58.66</b></td><td>58.27</td></tr>
+</table>
+
+Configs: `conf/experiment/a2pm_{mesa|dmesa}_egam_{dkm|mast3r|dust3r|eloftr}_{megadepth|scannet}.yaml`. MASt3R and DUSt3R use 512×512 inputs and ELoFTR uses 640×480, matching their training resolutions. ELoFTR was evaluated on ScanNet1500 only, with official weights.
+
+<details>
+<summary><b>Notes on reproducibility</b></summary>
+
+- These numbers were obtained **before a GAM bug fix** in [`200e33a`](https://github.com/Easonyesheng/A2PM-MESA/tree/200e33af8192308fff5ee1055280334b7aa3befd). Results from later commits may differ slightly, and `alpha_list` may need retuning.
+- The random seed is fixed to `2` (see `scripts/test_a2pm.py`), whereas the paper did not fix it. DMESA numbers therefore differ slightly from the paper, but the trends are the same.
+- MESA-free is a little less accurate than the paper version of MESA, but it still improves on the baselines.
+- Default parameters are **not** tuned for each area matcher + point matcher combination. Tuning for a specific dataset or task can improve results further.
+</details>
+
+---
+
+## 📖 Citation
+
 If you find this work useful, please consider citing:
 
 ```bibtex
-@article{SGAM2026,
-  title={Searching from area to point: A semantic guided framework with geometric consistency for accurate feature matching},
-  author={Zhang, Yesheng and Zhao, Xu},
-  journal={Pattern Recognition},
-  pages={113920},
-  year={2026}
+@article{zhang2026dmesa,
+  title   = {MESA: Effective Matching Redundancy Reduction by Semantic Area Segmentation},
+  author  = {Zhang, Yesheng and Shen, Shuhan and Zhao, Xu},
+  journal = {IEEE Transactions on Pattern Analysis and Machine Intelligence},
+  volume  = {48},
+  number  = {4},
+  pages   = {4454--4472},
+  year    = {2026},
+  doi     = {10.1109/TPAMI.2025.3644296}
+}
+
+@inproceedings{zhang2024mesa,
+  title     = {MESA: Matching Everything by Segmenting Anything},
+  author    = {Zhang, Yesheng and Zhao, Xu},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {20217--20226},
+  year      = {2024}
+}
+
+@article{zhang2026sgam,
+  title   = {Searching from Area to Point: A Semantic Guided Framework with Geometric Consistency for Accurate Feature Matching},
+  author  = {Zhang, Yesheng and Zhao, Xu},
+  journal = {Pattern Recognition},
+  volume  = {179},
+  pages   = {113920},
+  year    = {2026},
+  doi     = {10.1016/j.patcog.2026.113920}
 }
 ```
 
-```bibtex
-@InProceedings{MESA,
-    author    = {Zhang, Yesheng and Zhao, Xu},
-    title     = {MESA: Matching Everything by Segmenting Anything},
-    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
-    month     = {June},
-    year      = {2024},
-    pages     = {20217-20226}
-}
-```
-```bibtex
-@ARTICLE{dmesa,
-  author={Zhang, Yesheng and Shen, Shuhan and Zhao, Xu},
-  journal={IEEE Transactions on Pattern Analysis and Machine Intelligence}, 
-  title={MESA: Effective Matching Redundancy Reduction by Semantic Area Segmentation}, 
-  year={2025},
-  volume={},
-  number={},
-  pages={1-18},
-  doi={10.1109/TPAMI.2025.3644296}}
+## 🙏 Acknowledgement
 
-```
-
-
-# Acknowledgement
-We thank the authors of the following repositories for their great works:
-- [SAM](https://github.com/facebookresearch/segment-anything)
-- [SuperPoint+SuperGlue](https://github.com/magicleap/SuperGluePretrainedNetwork)
-- [ASpanFormer](https://github.com/apple/ml-aspanformer)
-- [LoFTR](https://github.com/zju3dv/LoFTR)
-- [DKM](https://github.com/Parskatt/DKM)
-- [SGAM](https://github.com/Easonyesheng/SGAM)
-- [MASt3R](https://github.com/naver/mast3r)
+This project builds on these excellent works: [SAM](https://github.com/facebookresearch/segment-anything), [SuperPoint + SuperGlue](https://github.com/magicleap/SuperGluePretrainedNetwork), [ASpanFormer](https://github.com/apple/ml-aspanformer), [LoFTR](https://github.com/zju3dv/LoFTR), [ELoFTR](https://github.com/zju3dv/efficientloftr), [DKM](https://github.com/Parskatt/DKM), [DUSt3R](https://github.com/naver/dust3r), [MASt3R](https://github.com/naver/mast3r) and [SGAM](https://github.com/Easonyesheng/SGAM).

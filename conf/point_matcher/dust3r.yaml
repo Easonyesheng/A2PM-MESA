@@ -1,3 +1,5 @@
 _target_: point_matchers.dust3r.Dust3rMatcher
-weight_path: "/opt/data/private/3DGS/checkpoints/DUSt3R_ViTLarge_BaseDecoder_512_dpt.pth"
+# Either a Hugging Face model id (downloaded automatically on first use) or a local checkpoint path,
+# e.g. /path/to/DUSt3R_ViTLarge_BaseDecoder_512_dpt.pth
+weight_path: "naver/DUSt3R_ViTLarge_BaseDecoder_512_dpt"
 device: 'cuda'
