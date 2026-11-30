@@ -28,7 +28,7 @@ This repository is the official, [Hydra](https://github.com/facebookresearch/hyd
 | **DMESA** | TPAMI 2026 | Dense area-matching distributions (GMM + EM), ~5× faster than MESA | [paper](https://ieeexplore.ieee.org/document/11300989/) · [arXiv](https://arxiv.org/abs/2408.00279) · [project](https://cvl.sjtu.edu.cn/getpaper/1107) |
 
 **Highlights**
-- 🔌 **Plug-and-play**: wraps **7 point matchers** (SP+SG, LoFTR, ASpanFormer, ELoFTR, DKM, DUSt3R, MASt3R) without retraining.
+- 🔌 **Plug-and-play**: **matcher-agnostic** — any point matcher that outputs 2D correspondences can be wrapped as a thin adapter, with no retraining. **7 integrations ship in this repo** (SP+SG, LoFTR, ASpanFormer, ELoFTR, DKM, DUSt3R, MASt3R), covering sparse, semi-dense and dense matching.
 - 📈 **Consistent gains**: e.g. **+11.2 Pose AUC@5** on MegaDepth-1500 for MASt3R (46.34 → 57.58) with DMESA. See [Results](#results).
 - 🧩 **Modular**: every component is a `class` + `yaml` pair, so you can combine area matchers, point matchers and fusion modules with one line of config.
 
@@ -186,7 +186,7 @@ Area matching finds semantic area correspondences, reducing matching redundancy 
 | Semi-dense | [ASpanFormer](https://github.com/apple/ml-aspanformer), [LoFTR](https://github.com/zju3dv/LoFTR), [ELoFTR](https://github.com/zju3dv/efficientloftr) |
 | Dense | [DKM](https://github.com/Parskatt/DKM), [MASt3R](https://github.com/naver/mast3r), [DUSt3R](https://github.com/naver/dust3r) |
 
-- Wrappers are in `point_matchers/` and configs are in `conf/point_matcher/`.
+- Adapters live in `point_matchers/` (each subclasses `AbstractPointMatcher` and implements a single `match()` method) with their configs in `conf/point_matcher/`. The table lists the **7 integrations that ship here**, not a closed set — any matcher that outputs 2D correspondences can be added without touching the rest of the pipeline.
 - The submodules are forks with their internal import paths already fixed, so clone with `--recursive`.
 - Download the pre-trained weights and set their paths in the corresponding `yaml`.
 </details>

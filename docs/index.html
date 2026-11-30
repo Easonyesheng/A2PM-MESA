@@ -274,7 +274,7 @@
     <p class="sub">One repository, a family of three methods, and a Hydra-configurable pipeline that wraps the matcher you already use.</p>
     <div class="tldr">
       <div class="item reveal"><div class="num">+11.2</div><p>Pose AUC@5 gained on MegaDepth-1500 when DMESA is wrapped around MASt3R (46.34 → 57.58), with no retraining.</p></div>
-      <div class="item reveal"><div class="num">7 matchers</div><p>SP+SG, LoFTR, ASpanFormer, ELoFTR, DKM, DUSt3R and MASt3R, covering sparse, semi-dense and dense matching, all supported out of the box.</p></div>
+      <div class="item reveal"><div class="num">Any matcher</div><p>Any matcher plugs in through a thin adapter. The repo ships seven, sparse to dense: SP+SG, LoFTR, ASpanFormer, ELoFTR, DKM, DUSt3R, MASt3R.</p></div>
       <div class="item reveal"><div class="num">≈5× faster</div><p>DMESA replaces MESA’s graph-cut area matching with dense distributions (GMM + EM), running nearly 5× faster with competitive accuracy.</p></div>
     </div>
   </div>
@@ -388,6 +388,7 @@
       <div class="box reveal"><h4>Match fusion</h4><div class="chips"><span class="chip ours">GAM</span><span class="chip ours">EGAM</span></div></div>
       <div class="box reveal"><h4>Data &amp; eval</h4><div class="chips"><span class="chip">ScanNet-1500</span><span class="chip">MegaDepth-1500</span><span class="chip">Pose AUC</span><span class="chip">MMA</span><span class="chip">Area Acc.</span></div></div>
     </div>
+    <p class="note">The point-matcher row is not a closed list. Every integration is a thin adapter (<code>AbstractPointMatcher</code>) plus a YAML in <code>point_matchers/</code>, so any matcher that outputs 2D correspondences can be dropped into the pipeline unchanged — the seven above are simply the ones that ship in this repo.</p>
   </div>
 </section>
 
