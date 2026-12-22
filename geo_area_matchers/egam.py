@@ -546,6 +546,9 @@ class EGeoAreaMatcher(AbstractGeoAreaMatcher):
                 # 1.1. calc F and mean SD for all corr inliers
                 temp_alpha_corrs = list_of_corrs2corr_list(alpha_corrs_dict[alpha])
                 temp_alpha_F, temp_alpha_mean_sd = cal_corr_F_and_mean_sd(temp_alpha_corrs)
+                if temp_alpha_F is None or not np.isfinite(temp_alpha_mean_sd):
+                    logger.warning(f"Skipping adaptive collection for alpha {alpha}: degenerate fundamental matrix")
+                    continue
 
                 # 1.2 perform collection on original image corrs
                 temp_ori_corrs = self.ori_img_coors

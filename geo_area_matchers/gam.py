@@ -646,6 +646,10 @@ class PRGeoAreaMatcher(AbstractGeoAreaMatcher):
         """
         self.rejecting_all_corrs = []
 
+        # The caller already handles zero regions via full-image matching.
+        if len(self.rejecting_matched_area0s) == 0:
+            return self.rejecting_all_corrs
+
         # Adaptive A2PM part ###########################################
         # if only one area; perform point matching on entire img and screen 
         if len(self.rejecting_matched_area0s) <= self.filter_area_num:
@@ -740,6 +744,9 @@ class PRGeoAreaMatcher(AbstractGeoAreaMatcher):
             refined_corrs = corrs_inside_area
             # calc F and mean sd for corrs inside area
             F_inside, sd_inside = cal_corr_F_and_mean_sd(corrs_inside_area)
+            if F_inside is None or not np.isfinite(sd_inside):
+                logger.warning("Skipping area refinement because its fundamental matrix is degenerate")
+                return []
             corrs_inside_area = np.array(corrs_inside_area)
             corrs_inside_area = corrs_inside_area.tolist()
 
@@ -821,10 +828,10 @@ class PRGeoAreaMatcher(AbstractGeoAreaMatcher):
             # fill with original corrs
             for alpha in self.alpha_list:
                 alpha_corrs_dict[alpha] = [self.ori_img_corrs]
-                alpha_idxs_dict[alpha] = [0]
+                alpha_idxs_dict[alpha] = []
 
             self.alpha_idxs_dict = alpha_idxs_dict
-            return self.alpha_inlier_corrs_dict, self.best_F, self.alpha_idxs_dict
+            return self.alpha_inlier_corrs_dict, self.alpha_idxs_dict
 
 
         if area_match_num == 1: # may not work in adaptive A2PM
@@ -843,8 +850,14 @@ class PRGeoAreaMatcher(AbstractGeoAreaMatcher):
         total_corrs_np = self.stack_corrs(copy.deepcopy(self.rejecting_all_corrs))
         logger.warning(f"total corrs num = {len(total_corrs_np)}")
         if len(total_corrs_np) == 0: 
-            logger.warning("No enough corners")
-            return None, None, None
+            logger.warning("No usable regional correspondences. Rejecting all region pairs.")
+            self.best_F = None
+            for alpha in self.alpha_list:
+                alpha_corrs_dict[alpha] = []
+                alpha_idxs_dict[alpha] = []
+            self.alpha_inlier_corrs_dict = alpha_corrs_dict
+            self.alpha_idxs_dict = alpha_idxs_dict
+            return alpha_corrs_dict, alpha_idxs_dict
 
 
         sampson_dist_min = 1e8
@@ -868,6 +881,8 @@ class PRGeoAreaMatcher(AbstractGeoAreaMatcher):
 
                 src_F = self.calc_F(src_corrs)
                 F_list.append(src_F)
+                if src_F is None:
+                    continue
                 temp_sd = self.calc_sampson(src_F, total_corrs_np)
                 logger.debug(f"get sampson distance for match pair {i} = {temp_sd}")
 
@@ -928,6 +943,10 @@ class PRGeoAreaMatcher(AbstractGeoAreaMatcher):
 
                 # calc the inlier thd
                 F_inlier, samp_dist_inlier = cal_corr_F_and_mean_sd(areas_corrs_in_a_list)
+                if F_inlier is None or not np.isfinite(samp_dist_inlier):
+                    logger.warning(f"Skipping adaptive collection for alpha {alpha_temp}: degenerate fundamental matrix")
+                    alpha_corrs_dict[alpha_temp] = [self.ori_img_corrs]
+                    continue
 
                 # write down the scene name for counting 
                 ## change the out_path to its parent folder
@@ -1035,6 +1054,8 @@ class PRGeoAreaMatcher(AbstractGeoAreaMatcher):
             for i, corrs in enumerate(rejecting_all_corrs):
                 if len(corrs) < 100: continue
                 F_temp = self.calc_F(corrs)
+                if F_temp is None:
+                    continue
                 temp_corrs_np = np.array(corrs)
                 temp_self_sd = self.calc_sampson(F_temp, temp_corrs_np)
                 self.self_sd_list.append(temp_self_sd)
@@ -1119,6 +1140,10 @@ class PRGeoAreaMatcher(AbstractGeoAreaMatcher):
         F, mask = cv2.findFundamentalMat(corrs_F0, corrs_F1, method=cv2.FM_RANSAC,ransacReprojThreshold=1, confidence=0.99)
         logger.debug(f" calc F as \n {F}")
 
+        if F is None or F.shape != (3, 3) or not np.isfinite(F).all():
+            self.degenerate_f_count = getattr(self, "degenerate_f_count", 0) + 1
+            logger.warning("Skipping degenerate fundamental matrix estimate")
+            return None
         return F
 
     def stack_corrs(self, corr_list):

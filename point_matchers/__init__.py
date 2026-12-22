@@ -1,9 +1,14 @@
-'''
-Author: Easonyesheng preacher@sjtu.edu.cn
-Date: 2024-07-26 15:24:26
-LastEditors: Easonyesheng preacher@sjtu.edu.cn
-LastEditTime: 2025-11-27 11:16:45
-FilePath: /A2PM-MESA/point_matchers/__init__.py
-Description: Import point matchers here for easy access.
-'''
-from .ASpanFormer.src.ASpanFormer.aspanformer import ASpanFormer
+"""Point matcher exports with optional model imports loaded on demand."""
+from importlib import import_module as _import_module
+
+__all__ = ['ASpanFormer']
+
+
+def __getattr__(name):
+    if name == 'ASpanFormer':
+        model = _import_module(
+            '.ASpanFormer.src.ASpanFormer.aspanformer', __name__
+        ).ASpanFormer
+        globals()[name] = model
+        return model
+    raise AttributeError(f'module {__name__!r} has no attribute {name!r}')

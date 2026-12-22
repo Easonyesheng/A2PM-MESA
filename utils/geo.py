@@ -601,14 +601,24 @@ def cal_corr_F_and_mean_sd(corrs_raw):
     corrs = copy.deepcopy(corrs_raw)
     if len(corrs) < 8:
         logger.error(f"too few corrs {len(corrs)}")
-        return np.zeros((3,3)), 10000
+        return None, float("inf")
     corrs = np.array(corrs)
     corrs_F0 = corrs[:, :2]
     corrs_F1 = corrs[:, 2:]
     logger.info(f"achieve corrs with shape {corrs_F0.shape} == {corrs_F1.shape} to calc F")
     F, mask = cv2.findFundamentalMat(corrs_F0, corrs_F1, method=cv2.FM_RANSAC,ransacReprojThreshold=1, confidence=0.99)
-    # get corrs inliers from mask
-    corrs_inliers = corrs[mask.ravel()==1]
+    # OpenCV may fail on degenerate samples and return F=None.  RANSAC can
+    # also return an empty inlier mask for an otherwise non-empty input.
+    if F is None or np.asarray(F).shape != (3, 3) or not np.isfinite(F).all():
+        logger.warning("findFundamentalMat returned a degenerate matrix")
+        return None, float("inf")
+    if mask is None or np.asarray(mask).size != len(corrs):
+        logger.warning("findFundamentalMat returned an invalid inlier mask")
+        return None, float("inf")
+    corrs_inliers = corrs[np.asarray(mask).ravel() == 1]
+    if len(corrs_inliers) == 0:
+        logger.warning("findFundamentalMat returned zero inliers")
+        return None, float("inf")
 
     # calc mean sampson dist
     samp_dist = calc_sampson_dist(F, corrs_inliers)
@@ -626,7 +636,11 @@ def calc_sampson_dist(F, corrs_):
     else:
         corrs = corrs_
 
+    if F is None or np.asarray(F).shape != (3, 3) or not np.isfinite(F).all():
+        return float("inf")
     assert len(corrs.shape) == 2 and corrs.shape[1] == 4, f"invalid shape {corrs.shape}"
+    if len(corrs) == 0:
+        return float("inf")
     uv0, uv1 = corrs[:, :2], corrs[:, 2:]
     # Use original pixel coordinates (F computed on pixel coords). See note
     # in calc_sampson_dist_rt_dist about normalization mismatch.

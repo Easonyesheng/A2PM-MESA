@@ -140,6 +140,10 @@ class CoarseAreaMatcher(object):
         logger.info(f"match areas with size: {area0.shape}, {area1.shape}")
 
         try:
+            # OpenCV crops are BGR; MASt3R PIL tensors require RGB.
+            if self.matcher_name == "mast3r":
+                area0 = cv2.cvtColor(area0, cv2.COLOR_BGR2RGB)
+                area1 = cv2.cvtColor(area1, cv2.COLOR_BGR2RGB)
             ret = self.matcher.get_coarse_mkpts_c(area0, area1)
         except Exception as e:
             logger.exception(e)
@@ -177,6 +181,10 @@ class CoarseAreaMatcher(object):
         if self.matcher_name in supported_matchers:
             try:
                 # time_start = cv2.getTickCount()
+                # OpenCV crops are BGR; MASt3R PIL tensors require RGB.
+                if self.matcher_name == "mast3r":
+                    area0 = cv2.cvtColor(area0, cv2.COLOR_BGR2RGB)
+                    area1 = cv2.cvtColor(area1, cv2.COLOR_BGR2RGB)
                 ret = self.matcher.get_coarse_mkpts_c(area0, area1)
                 # time_end = cv2.getTickCount()
                 # logger.info(f"single matching time: {(time_end - time_start) / cv2.getTickFrequency()}s")
